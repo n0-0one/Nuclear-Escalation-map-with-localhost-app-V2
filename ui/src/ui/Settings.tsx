@@ -3,7 +3,7 @@ import { command, isDesktop, shell } from "../transport";
 import { applySettings, core, manifest, prefs, setPref, snapshot, view } from "../store";
 import { settingsOpen } from "./Bar";
 import { Icon } from "./shared";
-import { appUpdate, checkForUpdate, installUpdate, updateMessage } from "./updates";
+import { appUpdate, checkForUpdate, updateMessage } from "./updates";
 
 const message = signal("");
 const diagText = signal<string | null>(null);
@@ -156,26 +156,14 @@ export function SettingsDialog() {
                     ? `Version ${appUpdate.value.latest} is available.`
                     : appUpdate.value
                       ? "You have the latest version."
-                      : isDesktop ? "Checks for new versions by itself." : "Running in a browser."}
+                      : isDesktop ? "Checks for new versions by itself every few minutes." : "Running in a browser."}
                 </small>
               </span>
-              {appUpdate.value?.newer ? (
-                <button class="primary" disabled={appUpdate.value.busy} onClick={installUpdate}>
-                  {appUpdate.value.busy ? appUpdate.value.progress ?? "Working…" : "Update now"}
-                </button>
-              ) : (
-                isDesktop && <button onClick={() => checkForUpdate(true)}>Check now</button>
-              )}
+              {isDesktop && !appUpdate.value?.newer && <button onClick={() => checkForUpdate(true)}>Check now</button>}
             </div>
           </div>
           {updateMessage.value && <p class="hint strong">{updateMessage.value}</p>}
-          {appUpdate.value?.newer && (
-            <p class="hint">
-              {appUpdate.value.portable
-                ? "The new version is unpacked into this app's folder and started. Your settings and recordings are kept."
-                : "The installer opens and the app closes. Your settings are kept."}
-            </p>
-          )}
+          {appUpdate.value?.newer && <p class="hint">Use the blue Update button at the top right: it installs the new version and restarts the app by itself. Your settings are kept.</p>}
 
           {isDesktop && appInfo.value?.data_folder && (
             <>

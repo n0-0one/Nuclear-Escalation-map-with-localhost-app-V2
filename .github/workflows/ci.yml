@@ -88,6 +88,29 @@ jobs:
           if ($app.HasExited) { throw "The app exited during start-up (code $($app.ExitCode))." }
           Stop-Process -Id $app.Id -Force
           Write-Host "The app started and kept running."
+      - name: Update check (the in-app update runs the installer like this)
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName
+          Start-Process -FilePath $setup -ArgumentList "/S" -Wait
+          $dir = Join-Path $env:LOCALAPPDATA "Nuclear Thunder Live"
+          $exe = (Get-ChildItem $dir -Filter *.exe | Where-Object { $_.Name -ne "uninstall.exe" } | Select-Object -First 1).FullName
+          if (-not $exe) { throw "The first install put no program into $dir." }
+          Write-Host "Installed: $exe"
+          $link = Join-Path $env:APPDATA "Microsoft\Windows\Start Menu\Programs\Nuclear Thunder Live.lnk"
+          if (-not (Test-Path $exe)) { throw "The first install did not put the app at $exe." }
+          if (-not (Test-Path $link)) { throw "The first install did not create the Start menu shortcut." }
+          $env:NTL_DEMO = "archipelago"
+          $running = Start-Process -FilePath $exe -PassThru
+          Start-Sleep -Seconds 8
+          # What the app does on "Update": progress bar only, keep shortcuts and pins, restart the app.
+          Start-Process -FilePath $setup -ArgumentList "/P", "/UPDATE", "/R" -Wait
+          if (-not (Test-Path $exe)) { throw "The update removed the app." }
+          if (-not (Test-Path $link)) { throw "The update removed the Start menu shortcut (that unpins the app)." }
+          Start-Sleep -Seconds 8
+          $again = Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue
+          if ($again) { Write-Host "The app was restarted after the update." } else { Write-Host "::warning::The app did not restart by itself after the update." }
+          $again | Stop-Process -Force -ErrorAction SilentlyContinue
       - name: Collect the downloads
         shell: bash
         run: |

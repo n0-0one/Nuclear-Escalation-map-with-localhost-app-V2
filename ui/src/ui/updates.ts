@@ -1,6 +1,6 @@
 // New versions of the app itself. The desktop side asks GitHub for the
-// latest release, downloads its installer, checks it against the published
-// SHA-256 and starts it.
+// latest release, downloads it, checks it against the published SHA-256 and
+// installs it without questions; the app then starts again by itself.
 
 import { signal } from "@preact/signals";
 import { isDesktop, shell } from "../transport";
@@ -40,11 +40,12 @@ export async function checkForUpdate(manual = false) {
 export async function installUpdate() {
   const current = appUpdate.value;
   if (!current?.newer || current.busy) return;
-  appUpdate.value = { ...current, busy: true, progress: "Downloading the update…", error: undefined };
+  appUpdate.value = { ...current, busy: true, progress: "Downloading…", error: undefined };
   try {
     const result = await shell<string>("app_update_install");
     updateMessage.value = result ?? "";
-    appUpdate.value = { ...appUpdate.value!, busy: false, progress: undefined };
+    // The app closes and the new version starts by itself.
+    appUpdate.value = { ...appUpdate.value!, busy: true, progress: "Installing… restarting" };
   } catch (error) {
     const message = String((error as Error).message ?? error);
     updateMessage.value = message;
@@ -52,9 +53,19 @@ export async function installUpdate() {
   }
 }
 
-/** Checks quietly a little after start, then every six hours. */
+let lastCheck = 0;
+function quietCheck() {
+  if (appUpdate.value?.busy || Date.now() - lastCheck < 10 * 60 * 1000) return;
+  lastCheck = Date.now();
+  checkForUpdate(false);
+}
+
+/** Checks quietly a little after start, every 15 minutes while open, and
+ *  when the window comes back to the front (at most every 10 minutes). */
 export function startUpdateChecks() {
   if (!isDesktop) return;
-  setTimeout(() => checkForUpdate(false), 8000);
-  setInterval(() => checkForUpdate(false), 6 * 3600 * 1000);
+  setTimeout(quietCheck, 5000);
+  setInterval(quietCheck, 15 * 60 * 1000);
+  window.addEventListener("focus", quietCheck);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && quietCheck());
 }

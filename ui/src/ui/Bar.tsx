@@ -209,9 +209,14 @@ function UpdateChip() {
   const update = appUpdate.value;
   if (!update?.newer) return null;
   return (
-    <button class="update material" onClick={installUpdate} disabled={update.busy}>
-      {Icon.download}
-      {update.busy ? update.progress ?? "Downloading…" : `Update to ${update.latest}`}
+    <button
+      class={`update material ${update.error ? "failed" : ""}`}
+      onClick={installUpdate}
+      disabled={update.busy}
+      title={update.error ?? `Version ${update.latest} is ready. One click downloads it, installs it and restarts the app; your settings are kept.`}
+    >
+      {update.busy ? <span class="spin" /> : Icon.download}
+      {update.busy ? update.progress ?? "Downloading…" : update.error ? "Update failed · Try again" : `Update to ${update.latest}`}
     </button>
   );
 }

@@ -3,7 +3,9 @@
 //! Asks GitHub for this project's latest release and checks every download
 //! against the SHA-256 listed in the release's SHA256SUMS.txt.
 //!
-//! * An installed copy starts the new installer and closes so it can run.
+//! * An installed copy runs the new installer in update mode and closes so it
+//!   can run: `/P` shows only a progress bar (no questions), `/UPDATE` keeps
+//!   the shortcuts and the taskbar pin, `/R` starts the app again when done.
 //! * A portable copy unpacks the new ZIP over its own folder and restarts.
 //!   The running program is renamed to `.old` first (Windows allows that),
 //!   the old `data` folder to `data.old`; both are removed on the next start.
@@ -302,10 +304,11 @@ pub fn install() -> Result<(String, bool), String> {
     ));
     std::fs::write(&path, &bytes).map_err(|e| e.to_string())?;
     std::process::Command::new(&path)
+        .args(["/P", "/UPDATE", "/R"])
         .spawn()
         .map_err(|e| format!("The installer could not be started ({e})."))?;
     Ok((
-        "The installer is starting. The app will close so it can be updated.".into(),
+        "Installing. The app restarts by itself in a few seconds.".into(),
         true,
     ))
 }

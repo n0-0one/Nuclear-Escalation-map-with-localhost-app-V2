@@ -45,9 +45,9 @@ Windows may show a "Windows protected your PC" notice because the installer is n
 
 ### Updates
 
-The app checks for new versions by itself. When one is out, a blue **Update** button appears at the top right (and in Settings). Every download is checked against the checksum published with the release before it is used.
+The app checks for new versions by itself: shortly after it starts, every 15 minutes while it is open, and when you switch back to it. When one is out, a blue **Update** button appears at the top right. One click is enough: the app downloads the new version, checks it against the checksum published with the release, installs it and starts again by itself. Your settings are kept.
 
-- **Installed copy:** the installer opens and the app closes.
+- **Installed copy:** the installer runs on its own with only a progress bar; shortcuts and the taskbar pin stay as they are.
 - **Portable copy:** the new version is unpacked into the app's own folder and restarted. Your settings and recordings are kept.
 
 ### Everything in one folder
