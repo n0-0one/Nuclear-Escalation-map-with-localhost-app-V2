@@ -22,7 +22,7 @@ export const FILTERS: { id: string; label: string; cats: string[] }[] = [
   { id: "strongpoints", label: "Strongpoints", cats: ["strongpoint"] },
   { id: "radars", label: "Radars", cats: ["ew_radar"] },
   { id: "ships", label: "Ships", cats: ["ship"] },
-  { id: "launchers", label: "Launchers", cats: ["mlrs", "tbm"] },
+  { id: "launchers", label: "Launchers", cats: ["mlrs", "tbm", "coastal"] },
   { id: "convoys", label: "Convoys", cats: [] },
 ];
 
@@ -209,9 +209,11 @@ export function siteName(site: Site): string {
     airfield: "Airfield", strongpoint: "Strongpoint", assembly_area: "Vehicle depot", fuel_factory: "Fuel depot",
     ammo_factory: "Ammo depot", long_sam: "Long-range SAM", short_sam: "SAM site", sam_cover: "SAM escort",
     spaa_cover: "SPAA post", ew_radar: "Early-warning radar", radar_pad: "Radar pad", ship: "Ship", mlrs: "MLRS",
-    tbm: "Missile launcher", other: "Site",
+    tbm: "Missile launcher", coastal: "Coastal battery", other: "Site",
   };
   if (site.id.includes("airfield_main")) return "Main airfield";
+  const battery = /coastal_battery_(\d+)_(?:asm_(\d+)|aa)/.exec(site.id);
+  if (battery) return `Coastal battery ${Number(battery[1])} · ${battery[2] ? `launcher ${Number(battery[2])}` : "air defence"}`;
   const number = /_(\d+)$/.exec(site.id)?.[1];
   const base = kind[site.cat] ?? "Site";
   return number ? `${base} ${number}` : base;

@@ -12,6 +12,7 @@ It reads what the game itself reports while you play and turns it into a plannin
 |---|---|
 | **Knows your battle** | Works out the map, your team and the BR bracket by itself within seconds of spawning. You can override any of them from the top bar. |
 | **Tracks what is destroyed** | Reads the in-game kill feed and watches the map. A destroyed SAM launcher is crossed out and its range ring disappears. Each call is labelled *confirmed*, *probable* or *marked by you*. When the feed names a unit type but not which one, the places it can still be get a "?" until the rest are seen alive. A ship or SAM site whose weapons are all gone is shown as out of action. |
+| **All four maps** | Archipelago, Volcano Valley, South Eastern City and Northern Islands (added in game version 2.62), every BR bracket, both side layouts. Coastal anti-ship missile batteries are listed with the launchers. |
 | **Follows ships** | Warships sail their patrol routes. Seen ships are drawn where they are; unseen ones where they should be by now (dashed ring), using the speed measured while they were visible. Sunk ships are crossed out. |
 | **Notices captured sites** | When friendly or enemy AI takes a depot, strongpoint or airfield, the site changes colour and is labelled *taken by you* or *taken by enemy*. You can also set the owner by hand. |
 | **Follows enemy columns** | Supply and armoured columns are followed while visible. When they are no longer spotted, the app keeps estimating where they are along their road and shows how sure it is. |

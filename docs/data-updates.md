@@ -1,6 +1,6 @@
 # Map data and updates
 
-Everything the app knows about the event lives in the `data/` folder (about 13 MB for all three maps):
+Everything the app knows about the event lives in the `data/` folder (about 19 MB for all four maps: Archipelago, Volcano Valley, South Eastern City and Northern Islands):
 
 | File | Contents |
 |---|---|
@@ -29,6 +29,8 @@ The app checks that branch shortly after it starts (and on demand in Settings). 
 - **Taken from majorlier's Nuclear Thunder Interactive Map** (data files only): weapon and radar ranges, the mission's rule constants, and terrain, roads and map pictures. The last three exist only in the installed game, not in the datamine.
 
 So a new map or BR bracket appears with correct positions as soon as it reaches the datamine. A unit type nobody has ranges for yet still shows up, just without a range ring. If the datamine's event files are newer than the reference ranges, the manifest lists them under `pending_game_changes` and Settings says so.
+
+Game version 2.62 changed how missions pick units per BR bracket: a site now names a group, and one shared table (`ecs_templates_rank_tables`) maps each group to templates per rank range. The extractor reads both the old and the new form.
 
 `pipeline/compare.py` checks this project's extraction against the reference one. At game version 2.61.0.17 the two agree on all six missions: 11,468 unit placements, zero differences.
 

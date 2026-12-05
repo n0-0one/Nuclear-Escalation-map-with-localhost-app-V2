@@ -108,7 +108,7 @@ function glyph(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, c
       ctx.fill();
       return;
     default: {
-      const letter: Record<string, string> = { fuel_factory: "F", ammo_factory: "A", assembly_area: "V", mlrs: "M", tbm: "T" };
+      const letter: Record<string, string> = { fuel_factory: "F", ammo_factory: "A", assembly_area: "V", mlrs: "M", tbm: "T", coastal: "C" };
       const text = letter[cat];
       if (!text) return;
       ctx.font = `700 ${Math.round(r * 0.95)}px ${FONT}`;

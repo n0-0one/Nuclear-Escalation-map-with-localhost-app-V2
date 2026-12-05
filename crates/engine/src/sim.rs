@@ -271,21 +271,18 @@ impl Sim {
         loop_points.extend(stops.iter().rev().skip(1).copied());
         loop_points.push(start);
         let eras = &pack.core.eras;
-        let mut candidates: Vec<&String> = pack
+        // The player's aircraft: a fighter of the right side from the bracket,
+        // or the closest rank to it when the bracket is narrow.
+        let [low, high] = eras[era].rank;
+        let vehicle = pack
             .core
             .vehicles
             .iter()
-            .filter(|(_, v)| {
-                v.2 == "fighter" && v.0 >= eras[era].rank[0] && v.0 <= eras[era].rank[1]
-            })
+            .filter(|(_, v)| v.2 == "fighter")
             // team 1 flies USSR and Chinese aircraft, team 2 everything else
             .filter(|(_, v)| matches!(v.1.as_str(), "ussr" | "china") == (my_team == 1))
-            .map(|(id, _)| id)
-            .collect();
-        candidates.sort();
-        let vehicle = candidates
-            .first()
-            .map_or_else(|| "f_16a_block_10".to_string(), |id| (*id).clone());
+            .min_by_key(|(id, v)| (low.saturating_sub(v.0).max(v.0.saturating_sub(high)), (*id).clone()))
+            .map_or_else(|| "f_16a_block_10".to_string(), |(id, _)| id.clone());
         let graph = RoadGraph::build(&lvl.road_file);
         Sim {
             level,

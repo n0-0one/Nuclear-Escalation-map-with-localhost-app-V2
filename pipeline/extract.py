@@ -16,6 +16,7 @@ The result has one entry per site with its units for every bracket.
 
 from __future__ import annotations
 
+import re
 import subprocess
 from collections import Counter
 
@@ -100,6 +101,9 @@ class Source:
         if not isinstance(file, str) or not file.strip():
             return None
         file = file.strip().replace("\\", "/").lstrip("/")
+        # The game's file system ignores case; the datamine keeps "gamedata" lower case.
+        if file.lower().startswith("gamedata/"):
+            file = "gamedata/" + file[len("gamedata/"):]
         return MISSION_ROOT + (file[:-4] + ".blkx" if file.endswith(".blk") else file)
 
     def imports(self, document: dict, rank: int | None) -> list[tuple[dict, bool]]:
@@ -241,6 +245,35 @@ def site_templates(site: dict, rank: int) -> tuple[list[str], list[dict]]:
     return names, configs
 
 
+def expand_rank_tables(source: "Source", mission: dict) -> None:
+    """Since game version 2.62 a site names a group (for example
+    ``nuclear_escalation_airfield_aa``) and a shared table maps the group to
+    templates per rank range. Rewrites such sites into the older form, where
+    each template carries its own ``rankRange``."""
+    reference = mission.get("ecs_templates_rank_tables")
+    path = source.import_path(reference) if isinstance(reference, dict) else None
+    table = source.load(path) if path else None
+    if not isinstance(table, dict):
+        return
+    for document in [mission, *(doc for doc, _ in source.imports(mission, None))]:
+        units = document.get("units") if isinstance(document.get("units"), dict) else {}
+        for group in units.values():
+            for site in as_list(group):
+                additional = site.get("additionalEcsTemplates") if isinstance(site, dict) else None
+                if not isinstance(additional, dict) or not any(name in table for name in additional):
+                    continue
+                expanded: dict = {}
+                for name, value in additional.items():
+                    choices = table.get(name)
+                    if not isinstance(choices, dict):
+                        expanded[name] = value
+                        continue
+                    base = value if isinstance(value, dict) else {}
+                    for template, config in choices.items():
+                        expanded.setdefault(template, []).append({**base, **(config if isinstance(config, dict) else {})})
+                site["additionalEcsTemplates"] = expanded
+
+
 def discover_eras(mission: dict) -> list[dict]:
     """Non-overlapping rank ranges, cut wherever any site's templates change."""
     groups = [g for g in as_list((mission.get("units") or {}).get("objectGroups")) if isinstance(g, dict)]
@@ -259,11 +292,17 @@ def discover_eras(mission: dict) -> list[dict]:
     for low, nxt in zip(cuts, cuts[1:]):
         if not any(a <= low <= b for a, b in ranges):
             continue
-        text = " ".join(name for site in groups for name in site_templates(site, low)[0]).lower()
-        year = next((y for y in ("1970", "1980", "2018") if y in text), None)
-        phase = " Early" if "early" in text else " Late" if "late" in text else ""
-        eras.append({"id": f"rank-{low}-{nxt - 1}", "label": f"{year}{phase}" if year else f"Rank {low}-{nxt - 1}",
-                     "rank": low, "rank_range": [low, nxt - 1]})
+        names = [name.lower() for site in groups for name in site_templates(site, low)[0]]
+        # Vehicle depots change with every bracket and name its era, e.g. "assembly_area_1980_mid".
+        depot = next((m for m in (re.search(r"assembly_area_(\d{4})(?:_(early|mid|late))?", n) for n in names) if m), None)
+        if depot:
+            label = f"{depot.group(1)} {depot.group(2).title()}" if depot.group(2) else depot.group(1)
+        else:
+            text = " ".join(names)
+            year = next((y for y in ("1970", "1980", "2010", "2018") if y in text), None)
+            phase = " Early" if "early" in text else " Late" if "late" in text else ""
+            label = f"{year}{phase}" if year else f"Rank {low}-{nxt - 1}"
+        eras.append({"id": f"rank-{low}-{nxt - 1}", "label": label, "rank": low, "rank_range": [low, nxt - 1]})
     totals, index = Counter(era["label"] for era in eras), Counter()
     for era in eras:
         if totals[era["label"]] > 1:
@@ -303,7 +342,16 @@ def spawn_rank_rules(documents: list[dict]) -> dict[str, list[dict]]:
     return rules
 
 
+def battery_name(unit_name: str) -> str | None:
+    """``t1_coastal_battery_01_asm_02`` belongs to battery ``t1_coastal_battery_01``."""
+    match = re.match(r"(t[12]_coastal_battery_\d+)_", unit_name)
+    return match.group(1) if match else None
+
+
 def spawn_area_name(unit_name: str) -> str | None:
+    battery = battery_name(unit_name)
+    if battery:
+        return f"{battery}__spawn"
     if "_mlrs_" in unit_name:
         return unit_name.replace("_mlrs_", "_mlrs_spawn_area_")
     if "_tactical_missile_launcher_" in unit_name:
@@ -348,6 +396,7 @@ def extract_mission(source: Source, path: str) -> tuple[list[dict], list[dict], 
     mission = source.load(path)
     if mission is None:
         raise RuntimeError(f"Mission file is missing or unreadable: {path}")
+    expand_rank_tables(source, mission)
     eras = discover_eras(mission)
     units_root = mission.get("units") if isinstance(mission.get("units"), dict) else {}
     areas = mission.get("areas") if isinstance(mission.get("areas"), dict) else {}
@@ -529,9 +578,10 @@ def mission_extras(mission: dict, sites: list[dict]) -> dict:
         spawn = area(spawn_area_name(site["name"]) or "")
         if not spawn:
             continue
-        moves = [a for a in (area(n) for n in sorted(areas) if n.startswith(f"{site['name']}__move_area_")) if a]
-        mobile.append({"name": site["name"], "team": site["team"],
-                       "unit_type": "mlrs" if "_mlrs_" in site["name"] else "tbm", "spawn_area": spawn, "move_areas": moves})
+        group = battery_name(site["name"]) or site["name"]
+        moves = [a for a in (area(n) for n in sorted(areas) if n.startswith(f"{group}__move_area_")) if a]
+        kind = "coastal" if battery_name(site["name"]) else "mlrs" if "_mlrs_" in site["name"] else "tbm"
+        mobile.append({"name": site["name"], "team": site["team"], "unit_type": kind, "spawn_area": spawn, "move_areas": moves})
     bombers = []
     for name in sorted(areas):
         # numbered areas are entry points; the others are helper distances

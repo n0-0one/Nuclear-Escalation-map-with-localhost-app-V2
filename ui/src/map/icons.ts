@@ -27,6 +27,7 @@ export const SITE_ICON: Record<string, string> = {
   ew_radar: "radar_station",
   mlrs: "mlrs",
   tbm: "tbm",
+  coastal: "mlrs",
 };
 
 const WT_NAME: Record<string, string> = {

@@ -261,6 +261,8 @@ struct Other {
 
 pub struct Engine {
     pub pack: Arc<Pack>,
+    /// Ground icons of the previous map poll, to tell moving traffic from fixed units.
+    prev_ground: (f64, Vec<V2>),
     settings: Settings,
     ident: Identifier,
     world: Option<World>,
@@ -305,6 +307,7 @@ fn site_label(site: &Site) -> String {
         "ship" => "Ship",
         "mlrs" => "MLRS",
         "tbm" => "Missile launcher",
+        "coastal" => "Coastal battery",
         _ => "Site",
     };
     let number: String = site
@@ -371,6 +374,7 @@ impl Engine {
             feed_lines: 0,
             feed_kills: 0,
             feed_samples: VecDeque::new(),
+            prev_ground: (f64::NEG_INFINITY, Vec::new()),
             seen_types: Vec::new(),
             seen_colours: Vec::new(),
             object_count: 0,
@@ -758,11 +762,29 @@ impl Engine {
                         (*p, team)
                     })
                     .collect();
+                // Fixed units never move: an icon that moved since the last poll
+                // (a column passing a depot) is traffic, not a fixed unit.
+                let dt = now - self.prev_ground.0;
+                let moving: Vec<bool> = icons
+                    .iter()
+                    .map(|(p, _)| {
+                        if !(0.05..3.0).contains(&dt) {
+                            return false;
+                        }
+                        let d = self.prev_ground.1.iter().map(|q| q.dist(*p)).fold(f64::INFINITY, f64::min);
+                        d > 1.0 && d < 60.0 && d / dt > 2.5
+                    })
+                    .collect();
+                self.prev_ground = (now, icons.iter().map(|(p, _)| *p).collect());
                 // Fixed units first, then ships, and what is left is moving traffic.
-                let fixed = self
-                    .world
-                    .as_ref()
-                    .map_or_else(|| vec![None; icons.len()], |w| w.assign(&icons));
+                let still: Vec<usize> = (0..icons.len()).filter(|&i| !moving[i]).collect();
+                let still_icons: Vec<(V2, Option<u8>)> = still.iter().map(|&i| icons[i]).collect();
+                let mut fixed = vec![None; icons.len()];
+                if let Some(w) = &self.world {
+                    for (k, m) in w.assign(&still_icons).into_iter().enumerate() {
+                        fixed[still[k]] = m;
+                    }
+                }
                 let leftover: Vec<usize> =
                     (0..icons.len()).filter(|&i| fixed[i].is_none()).collect();
                 let leftover_icons: Vec<(V2, Option<u8>)> =

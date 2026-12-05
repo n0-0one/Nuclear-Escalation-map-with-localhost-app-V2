@@ -71,6 +71,8 @@ def site_category(site: dict) -> str:
     if group == "ships":
         return "ship"
     if group == "tankmodels":
+        if "coastal_battery" in name:
+            return "coastal"
         if "tactical_missile" in name or "tbm" in name:
             return "tbm"
         if "mlrs" in name:

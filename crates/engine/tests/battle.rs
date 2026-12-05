@@ -37,6 +37,10 @@ fn pack_is_sane() {
     assert!(pack.core.eras.len() >= 5);
     assert!(pack.core.vehicles.len() > 1000);
     assert!(pack.core.hud.names.len() > 500);
+    // Northern Islands (game version 2.62) with its coastal missile batteries.
+    let islands = pack.levels.iter().find(|l| l.id == "northern_islands").expect("Northern Islands is in the pack");
+    assert!(islands.variants[0].sites.iter().filter(|s| s.cat == "coastal").count() >= 8);
+    assert!(islands.variants[0].sites.iter().filter(|s| s.cat == "ship").count() >= 10);
     for level in &pack.levels {
         assert_eq!(level.variants.len(), 2, "{} has both layouts", level.id);
         assert!(!level.road_file.roads.is_empty(), "{} has roads", level.id);
@@ -457,44 +461,26 @@ fn captured_sites_change_hands() {
 #[test]
 fn tracks_destroyed_units_with_offset_positions() {
     let pack = pack();
-    let mut sim = Sim::new(pack.clone(), 1, 0, 2, 2, 44);
-    sim.position_error_m = 50.0;
-    let mut engine = Engine::new(pack.clone());
-    run(&mut sim, &mut engine, 900.0, |_, _| {});
-    let world = engine.world().expect("battle identified");
-    let truth = |site: u16, slot: u16| {
-        sim.units
-            .iter()
-            .find(|u| u.site == site && u.slot == slot)
-            .unwrap()
+    // The same battle with icons exactly on the units and 50 m off.
+    let battle = |error: f64| {
+        let mut sim = Sim::new(pack.clone(), 1, 0, 2, 2, 44);
+        sim.position_error_m = error;
+        let mut engine = Engine::new(pack.clone());
+        run(&mut sim, &mut engine, 900.0, |_, _| {});
+        let world = engine.world().expect("battle identified");
+        let truth = |site: u16, slot: u16| sim.units.iter().find(|u| u.site == site && u.slot == slot).unwrap().alive;
+        let dead = sim.units.iter().filter(|u| !u.alive && u.team == 1 && u.route.is_none()).count();
+        let found = world.units.iter().filter(|u| u.status == Status::Destroyed && u.team == 1 && !truth(u.site, u.slot)).count();
+        let wrong = world.units.iter().filter(|u| u.status == Status::Destroyed && truth(u.site, u.slot)).count();
+        (dead, found, wrong, world.offset)
     };
-    let enemy_dead = sim
-        .units
-        .iter()
-        .filter(|u| !u.alive && u.team == 1 && u.route.is_none())
-        .count();
-    let found = world
-        .units
-        .iter()
-        .filter(|u| u.status == Status::Destroyed && u.team == 1 && !truth(u.site, u.slot).alive)
-        .count();
-    let wrong = world
-        .units
-        .iter()
-        .filter(|u| u.status == Status::Destroyed && truth(u.site, u.slot).alive)
-        .count();
-    println!("offset 50 m: enemy dead {enemy_dead}, found {found}, wrong {wrong}");
-    // Without an offset the same battle places about half of the kills (the
-    // rest hit units nobody on the team could see); the offset must not cost more.
-    assert!(
-        found * 10 >= enemy_dead * 5,
-        "kills are placed as well as without an offset"
-    );
-    assert!(
-        world.offset.dist(ntl_engine::geo::V2(43.5, 25.0)) < 10.0,
-        "the map-wide offset is learned: {:?}",
-        world.offset
-    );
+    let (dead, plain, _, _) = battle(0.0);
+    let (_, found, wrong, offset) = battle(50.0);
+    println!("enemy dead {dead}: placed {plain} without offset, {found} with 50 m offset ({wrong} wrong)");
+    // Only kills of units someone on the team could see can be placed (about
+    // half of them); a map-wide offset must cost little of that.
+    assert!(found * 10 >= plain * 8, "kills are placed nearly as well as without an offset");
+    assert!(offset.dist(ntl_engine::geo::V2(43.5, 25.0)) < 10.0, "the map-wide offset is learned: {offset:?}");
     assert!(wrong * 10 <= found.max(10), "few wrong calls");
 }
 

@@ -25,6 +25,8 @@ const MATCH_M: f64 = 60.0;
 const MATCH_APPROX_M: f64 = 100.0;
 /// An icon of the other team at a site counts as an occupier this much
 /// worse than one of the site's own team at the same distance.
+/// How close an icon must be to bring a destroyed unit back.
+const REVIVE_M: f64 = 20.0;
 const FOREIGN_PENALTY_M: f64 = 25.0;
 /// Occupiers must hold a site this long, with none of the owner's units in
 /// sight there, before the site counts as captured.
@@ -302,8 +304,14 @@ impl World {
                 if foreign && !self.capturable[unit.site as usize] {
                     return;
                 }
+                // A destroyed unit comes back exactly on its spot; a vehicle
+                // merely driving past (a column reaching a depot) must not revive it.
+                let dead = unit.status == Status::Destroyed;
+                if dead && d > REVIVE_M {
+                    return;
+                }
                 pairs.push((
-                    d + if foreign { FOREIGN_PENALTY_M } else { 0.0 },
+                    d + if foreign { FOREIGN_PENALTY_M } else { 0.0 } + if dead { REVIVE_M } else { 0.0 },
                     ii,
                     index,
                     foreign,

@@ -6,7 +6,8 @@
   "level_names": {
     "air_archipelago": "Archipelago",
     "air_south_eastern_city": "South Eastern City",
-    "air_kamchatka": "Volcano Valley"
+    "air_kamchatka": "Volcano Valley",
+    "air_northern_islands": "Northern Islands"
   },
   "terrain_source": {
     "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -32,6 +33,13 @@
       "height_meta": "generated/kamchatka_heightmap/kamchatka_height_meta.json",
       "height": "generated/kamchatka_heightmap/kamchatka_height_16bit.webp",
       "roads": "road_network_kamchatka.json",
+      "navmesh": null
+    },
+    "air_northern_islands": {
+      "image": "air_northern_islands_map.png",
+      "height_meta": "generated/northern_islands_heightmap/northern_islands_height_meta.json",
+      "height": "generated/northern_islands_heightmap/northern_islands_height_16bit.webp",
+      "roads": "road_network_northern_islands.json",
       "navmesh": null
     }
   },
