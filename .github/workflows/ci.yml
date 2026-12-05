@@ -90,9 +90,17 @@ jobs:
           Write-Host "The app started and kept running."
       - name: Update check (the in-app update runs the installer like this)
         shell: pwsh
+        timeout-minutes: 10
         run: |
           $setup = (Get-ChildItem target/release/bundle/nsis/*.exe | Select-Object -First 1).FullName
-          Start-Process -FilePath $setup -ArgumentList "/S" -Wait
+          # Wait for the installer process itself only: "Start-Process -Wait" would also wait
+          # for the app the installer restarts, and that never ends.
+          function Run-Setup([string[]]$switches) {
+            $p = Start-Process -FilePath $setup -ArgumentList $switches -PassThru
+            if (-not $p.WaitForExit(300000)) { $p | Stop-Process -Force; throw "The installer ($switches) did not finish within 5 minutes." }
+            Write-Host "Installer ($switches) finished with code $($p.ExitCode)."
+          }
+          Run-Setup @("/S")
           $dir = Join-Path $env:LOCALAPPDATA "Nuclear Thunder Live"
           $exe = (Get-ChildItem $dir -Filter *.exe | Where-Object { $_.Name -ne "uninstall.exe" } | Select-Object -First 1).FullName
           if (-not $exe) { throw "The first install put no program into $dir." }
@@ -104,7 +112,7 @@ jobs:
           $running = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 8
           # What the app does on "Update": progress bar only, keep shortcuts and pins, restart the app.
-          Start-Process -FilePath $setup -ArgumentList "/P", "/UPDATE", "/R" -Wait
+          Run-Setup @("/P", "/UPDATE", "/R")
           if (-not (Test-Path $exe)) { throw "The update removed the app." }
           if (-not (Test-Path $link)) { throw "The update removed the Start menu shortcut (that unpins the app)." }
           Start-Sleep -Seconds 8
