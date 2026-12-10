@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "game_version": "2.62.0.29",
+ "game_version": "2.62.0.33",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "cf2ddfb1bf635dc659ba2a29913892b177fb43b6"
+  "commit": "a2a85fba1af5a8e87add679b812b76c53346c6db"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -31,8 +31,8 @@
  ],
  "files": {
   "core.json": {
-   "sha256": "89332bb524ac76398f3d455d6b2d0c3aafa8ec74ba8d651ed114a72c1d8af693",
-   "bytes": 257988
+   "sha256": "623abea0fac0ea52b2d7874b13bbf00552a901167806a84db58f5af619f53a7d",
+   "bytes": 257855
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -67,8 +67,8 @@
    "bytes": 3237768
   },
   "levels/kamchatka.json": {
-   "sha256": "170e16432dcae60c68f57cce0c10bc667b1ea74e8d0789d5341a4d4afe32e052",
-   "bytes": 273181
+   "sha256": "4de3c3903d8f29b110b2e32fa3e04999877da42fab8a390d5abf2c4783dc2f0b",
+   "bytes": 273225
   },
   "levels/kamchatka.roads.json": {
    "sha256": "b5bf542eb676fa3653b1e6d1361c23967eb84322eecb4dd79a3e2ddef8133c31",
@@ -702,11 +702,11 @@
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_mirror_nuclear_escalation_tdm.blkx",
-   "sha": "0fd3af7bfe926034417140bef4513c5485c21154"
+   "sha": "300db89b973bab85715fa59527cbd3f6d098ab97"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_nuclear_escalation_tdm.blkx",
-   "sha": "970f3006e1cdd6491a90009dc4d947355d97d018"
+   "sha": "f6814200f49c83c5fa51ed0b577703051ff66437"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_south_eastern_city_mirror_nuclear_escalation_tdm.blkx",
@@ -781,5 +781,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-09T18:25:29Z"
+ "generated": "2026-12-10T20:12:09Z"
 }
