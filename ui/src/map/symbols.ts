@@ -141,6 +141,15 @@ export function drawSiteMarks(ctx: CanvasRenderingContext2D, x: number, y: numbe
     ctx.strokeStyle = COLOR.hostile;
     ctx.lineWidth = 2.5;
     ctx.stroke();
+  } else if (o.strength !== null && o.strength < 0.999 && o.total > 0 && !(o.hovered || o.selected)) {
+    // hit but still fighting: a small dot; the numbers come on hover
+    ctx.beginPath();
+    ctx.arc(x + r * 0.8, y - r * 0.8, 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = COLOR.amber;
+    ctx.fill();
+    ctx.strokeStyle = rgba(COLOR.panel, 0.9);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
   } else if (o.strength !== null && o.strength < 0.999 && o.total > 0) {
     // how much of the site is left, e.g. 3/6
     const alive = Math.round(o.strength * o.total);

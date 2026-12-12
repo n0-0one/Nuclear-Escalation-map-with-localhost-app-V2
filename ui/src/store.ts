@@ -42,17 +42,26 @@ interface Prefs {
   follow: boolean;
   /** Terrain cover: follow the player's altitude, or use the fixed one. */
   coverLive: boolean; coverAlt: number; coverAgl: boolean;
+  /** Version of these preferences, to move older saved ones to new defaults. */
+  v: number;
 }
 const defaults: Prefs = {
   level: "", variant: "standard", era: "", team: 1, tab: "strike",
-  layers: { cover: false, rings: true, radar: false, routes: true, grid: true, labels: true, aircraft: true },
+  // Names and convoy roads show on hover; the two layers keep them on all the time.
+  layers: { cover: false, rings: true, radar: false, routes: false, grid: true, labels: false, aircraft: true },
   show: [], enemyOnly: false,
-  sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false,
+  sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false, v: 2,
 };
 function readPrefs(): Prefs {
   try {
     const saved = JSON.parse(localStorage.getItem("ntl.prefs") || "{}");
-    return { ...defaults, ...saved, layers: { ...defaults.layers, ...(saved.layers || {}) } };
+    const layers = { ...defaults.layers, ...(saved.layers || {}) };
+    if ((saved.v ?? 1) < 2) {
+      // 2.7: a quieter map. Names and convoy roads moved to hover.
+      layers.labels = false;
+      layers.routes = false;
+    }
+    return { ...defaults, ...saved, layers, v: defaults.v };
   } catch {
     return defaults;
   }
@@ -106,6 +115,24 @@ const live = computed(() => {
   return !!s && s.link === "battle" && (!!s.battle.level || s.unknown_map);
 });
 export const isLive = live;
+
+/** Many enemy vehicles in one place: a column at a site, or columns meeting. */
+export interface Crowd { p: [number, number]; r: number; count: number; site: number | null }
+export const crowds = computed<Crowd[]>(() => {
+  const s = live.value ? snapshot.value : null;
+  if (!s) return [];
+  const size = new Map(s.convoys.map((c) => [c.id, c.n]));
+  const found: Crowd[] = [];
+  for (const o of s.opportunities) {
+    // Fixed units alone are there all battle long: not news.
+    if (!o.convoys.length) continue;
+    const moving = o.convoys.reduce((n, id) => n + (size.get(id) ?? 0), 0);
+    // One column on its own is not a crowd; it has to meet a site or another column.
+    if (o.convoys.length + (o.count > moving ? 1 : 0) < 2) continue;
+    found.push({ p: o.p, r: o.r, count: o.count, site: o.site });
+  }
+  return found.sort((a, b) => b.count - a.count);
+});
 
 /** What the map shows: the live battle when there is one, otherwise the user's pick. */
 export const view = computed(() => {

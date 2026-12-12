@@ -384,8 +384,13 @@ export function HoverCard() {
   const groups = unitGroups(site, index);
   const reach = Math.max(0, ...groups.map((g) => g.spec?.eng ?? g.spec?.ai_eng ?? g.spec?.gun ?? 0), ...site.units.map((u) => u.tr ?? 0));
   const player = isLive.value ? snapshot.value?.player : null;
+  let back: number | null = null;
+  for (const unit of live && state ? state.units.values() : []) {
+    if (unit[0] === "destroyed" && unit[3] !== null && unit[3] > 0) back = back === null ? unit[3] : Math.min(back, unit[3]);
+  }
+  const maybe = live && (snapshot.value?.suspects ?? []).some((sus) => sus.units.some(([si]) => si === index));
   // keep the card inside the window
-  const width = 280, height = 96 + Math.ceil(Math.max(1, groups.length) / 2) * 92;
+  const width = 280, height = 96 + Math.ceil(Math.max(1, groups.length) / 2) * 92 + (back !== null ? 18 : 0) + (maybe ? 18 : 0);
   const left = at.x + 18 + width > window.innerWidth ? at.x - width - 18 : at.x + 18;
   const top = Math.max(8, Math.min(at.y - 20, window.innerHeight - height - 8));
   return (
@@ -402,6 +407,8 @@ export function HoverCard() {
           </em>
         )}
       </span>
+      {back !== null && <span class="hover-sub"><em class="hit">Lost unit back in {clock(back)}</em></span>}
+      {maybe && <span class="hover-sub"><em class="hit">A reported kill may be one of these units (?)</em></span>}
       <div class="hover-grid">
         {groups.map((g) => {
           const dead = g.destroyed >= g.total;

@@ -93,7 +93,7 @@ export function App() {
             {player && <span>{(Math.hypot(position[0] - player.p[0], position[1] - player.p[1]) / 1000).toFixed(1)} km from you</span>}
           </>
         ) : (
-          <span>Drag to move · scroll to zoom · Shift-drag to measure</span>
+          <span>Drag to move · scroll to zoom · point at anything for details</span>
         )}
       </div>
       {loadError.value && <div class="banner error material">{loadError.value}</div>}

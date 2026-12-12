@@ -2,7 +2,7 @@
 // air defences, enemy columns and strike alerts.
 
 import { useEffect, useRef } from "preact/hooks";
-import { isLive, siteName, snapshot, variant } from "./store";
+import { crowds, isLive, siteName, snapshot, variant } from "./store";
 import { COLOR, drawChevron, label, rgba } from "./map/symbols";
 import { clock, km } from "./ui/format";
 
@@ -64,7 +64,7 @@ export function Overlay() {
           ctx.stroke();
         }
       }
-      for (const alert of s.alerts) {
+      for (const alert of [...s.alerts, ...crowds.value.map((c) => ({ ...c, phase: "now" }))]) {
         const [x, y] = place(alert.p);
         ctx.beginPath();
         ctx.arc(x, y, Math.max(7, alert.r * scale), 0, Math.PI * 2);
@@ -114,6 +114,7 @@ export function Overlay() {
   const s = snapshot.value, v = variant.value;
   const alert = s?.alerts[0];
   const threat = s?.cues.find((cue) => cue.inside);
+  const crowd = crowds.value[0];
   return (
     <div class="overlay" data-tauri-drag-region>
       <canvas ref={canvasRef} data-tauri-drag-region />
@@ -122,6 +123,11 @@ export function Overlay() {
         {alert && v && (
           <div class="line amber">
             {alert.phase === "now" ? "Now" : `In ${clock(alert.eta_s)}`} · {alert.count} units · {siteName(v.sites[alert.site])}
+          </div>
+        )}
+        {!alert && crowd && v && (
+          <div class="line amber">
+            {crowd.count} vehicles in one place · {crowd.site !== null ? siteName(v.sites[crowd.site]) : "on the road"}
           </div>
         )}
       </div>

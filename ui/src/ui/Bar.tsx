@@ -4,7 +4,7 @@
 import { signal } from "@preact/signals";
 import { applySettings, core, FILTERS, isLive, pickFilter, prefs, setPref, snapshot, toggleLayer, view, level } from "../store";
 import { coverStats, terrainReady } from "../map/cover";
-import { variant, siteName } from "../store";
+import { crowds, focusOn, variant, siteName } from "../store";
 import { km } from "./format";
 import { appUpdate, installUpdate } from "./updates";
 import { br, clock } from "./format";
@@ -127,9 +127,9 @@ const OVERLAYS: [string, string, string][] = [
   ["rings", "Weapon reach", "How far each side's air defence can shoot"],
   ["cover", "Terrain cover", "Where air defence can actually see you"],
   ["radar", "Radar reach", "Detection range of enemy radars"],
-  ["routes", "Convoy routes", "The road ahead of each column"],
+  ["routes", "Convoy routes", "Always show the road ahead of each column, not only on hover"],
   ["aircraft", "Aircraft", "Other aircraft on the game's map"],
-  ["labels", "Names", "Site names next to the symbols"],
+  ["labels", "Names", "Always show site names, not only on hover"],
   ["grid", "Grid", "Grid squares, as in the game"],
 ];
 
@@ -189,18 +189,31 @@ function LayersPopover() {
   );
 }
 
-/** A red chip while the player is inside an enemy air-defence site's reach. */
+/** Chips at the top of the map: red while inside enemy air defence, amber for a crowd of enemy vehicles. */
 function ThreatChip() {
   const s = snapshot.value, v = variant.value;
   if (!s || !v || !isLive.value) return null;
   const threats = s.cues.filter((cue) => cue.inside);
-  if (!threats.length) return null;
+  const crowd = crowds.value[0];
+  if (!threats.length && !crowd) return null;
   const nearest = threats[0];
+  const away = crowd && s.player ? ` · ${km(Math.hypot(crowd.p[0] - s.player.p[0], crowd.p[1] - s.player.p[1]))}` : "";
   return (
-    <div class="threat material">
-      <i />
-      Inside the reach of {siteName(v.sites[nearest.site])} · {km(nearest.dist_m)}
-      {threats.length > 1 ? ` and ${threats.length - 1} more` : ""}
+    <div class="top-chips">
+      {nearest && (
+        <div class="threat material">
+          <i />
+          Inside the reach of {siteName(v.sites[nearest.site])} · {km(nearest.dist_m)}
+          {threats.length > 1 ? ` and ${threats.length - 1} more` : ""}
+        </div>
+      )}
+      {crowd && (
+        <button class="crowd material" title="Show it on the map" onClick={() => focusOn(crowd.p, 0.03)}>
+          <i />
+          {crowd.count} enemy vehicles in one place · {crowd.site !== null ? siteName(v.sites[crowd.site]) : "on the road"}{away}
+          {crowds.value.length > 1 ? ` and ${crowds.value.length - 1} more` : ""}
+        </button>
+      )}
     </div>
   );
 }

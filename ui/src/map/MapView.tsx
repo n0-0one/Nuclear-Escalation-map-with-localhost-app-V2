@@ -5,7 +5,7 @@
 import { useEffect, useRef } from "preact/hooks";
 import { effect } from "@preact/signals";
 import { packUrl } from "../transport";
-import { convoysShown, core, enemyTeam, eraIndex, focusRequest, hoverAt, hovered, hoveredUnit, isLive, level, prefs, selected, setPref, siteName, siteShown, siteStates, snapshot, variant, view } from "../store";
+import { convoysShown, core, crowds, enemyTeam, eraIndex, focusRequest, hoverAt, hovered, hoveredUnit, isLive, level, prefs, selected, setPref, siteName, siteShown, siteStates, snapshot, variant, view } from "../store";
 import { iconBitmap, iconVersion, loadIcons, SITE_ICON } from "./icons";
 import type { Level, Site } from "../types";
 import { clearCover, coverCanvas, coverVersion, loadTerrain, requestCover, terrainReady } from "./cover";
@@ -62,8 +62,8 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
     let art: Artwork | null = null;
     let fitted = "", loadingArt = "";
     let baseDirty = true, liveDirty = true, frame = 0;
-    let measure: { a: [number, number]; b: [number, number] } | null = null;
-    let measuring = false;
+    /** Convoy under the pointer: its road, size and destination show only then. */
+    let hoverConvoy: number | null = null;
 
     const sx = (wx: number) => (wx - cam.x) * cam.ppm + width / 2;
     const sy = (wz: number) => (cam.z - wz) * cam.ppm + height / 2;
@@ -221,6 +221,8 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
         ctx.fillText("?", x, y + 0.5);
         ctx.restore();
       };
+      /** The site the user is looking at: under the pointer, one of its vehicles, or selected. */
+      const inFocus = (si: number) => si === hovered.value || si === selected.value || hoveredUnit.value?.site === si;
       const onScreen = (x: number, y: number, pad = 40) => x > -pad && y > -pad && x < width + pad && y < height + pad;
       const detail = cam.ppm > 0.085; // individual vehicles become readable
       const showConvoys = convoysShown.value, enemyOnly = prefs.value.enemyOnly;
@@ -334,7 +336,7 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           ctx.lineWidth = Math.max(2, rw[4] * cam.ppm);
           ctx.stroke();
         }
-        if (site.route && siteShown(site) && site.units.some((u) => (u.e >> bit) & 1)) {
+        if (site.route && inFocus(v.sites.indexOf(site)) && siteShown(site) && site.units.some((u) => (u.e >> bit) & 1)) {
           polyline(ctx, site.route.pts);
           if (site.route.closed) ctx.closePath();
           ctx.strokeStyle = rgba(color, 0.3);
@@ -346,15 +348,16 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       }
 
       // --- convoy roads ahead and uncertainty bands
-      if (snap && layers.routes && showConvoys) {
+      if (snap && showConvoys) {
         for (const convoy of snap.convoys) {
           if (!convoy.enemy && enemyOnly) continue;
           const color = sideColor(convoy.enemy);
-          if (convoy.ahead.length >= 4) {
+          if (convoy.ahead.length >= 4 && (layers.routes || convoy.id === hoverConvoy)) {
+            const lit = convoy.id === hoverConvoy;
             polyline(ctx, convoy.ahead);
-            ctx.strokeStyle = rgba(color, convoy.state === "scheduled" ? 0.25 : 0.5);
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([2, 4]);
+            ctx.strokeStyle = rgba(color, lit ? 0.9 : convoy.state === "scheduled" ? 0.25 : 0.5);
+            ctx.lineWidth = lit ? 2.25 : 1.25;
+            ctx.setLineDash(lit ? [7, 4] : [2, 4]);
             ctx.stroke();
             ctx.setLineDash([]);
           }
@@ -369,33 +372,18 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
         }
       }
 
-      // --- where a strike would pay off
+      // --- alerts: a column at a site, and many vehicles in one place
       if (snap) {
-        for (const item of snap.opportunities) {
-          const px = sx(item.p[0]), py = sy(item.p[1]), r = item.r * cam.ppm;
-          if (!onScreen(px, py, r)) continue;
-          ctx.beginPath();
-          ctx.arc(px, py, Math.max(r, 10), 0, Math.PI * 2);
-          ctx.strokeStyle = rgba(COLOR.amber, 0.5);
-          ctx.lineWidth = 1;
-          ctx.setLineDash([1, 4]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        for (const alert of snap.alerts) {
-          const px = sx(alert.p[0]), py = sy(alert.p[1]), r = Math.max(alert.r * cam.ppm, 16);
-          if (!onScreen(px, py, r)) continue;
-          animating = true;
-          // a slow breath, not a flash: noticeable without pulling the eye off the game
-          const pulse = 0.5 + 0.5 * Math.sin(time / (alert.phase === "now" ? 420 : 900));
-          const tone = alert.kind === "stack" ? COLOR.amber : COLOR.hostile;
+        /** A slow breath, not a flash: noticeable without pulling the eye off the game. */
+        const glow = (px: number, py: number, r: number, tone: string, strong: boolean, dashed: boolean, text: string) => {
+          const pulse = 0.5 + 0.5 * Math.sin(time / (strong ? 420 : 900));
           // big on screen = fainter, so a close-up is not drowned in colour
           const k = Math.min(1, 70 / r);
-          const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 1.6);
-          glow.addColorStop(0, rgba(tone, ((alert.phase === "now" ? 0.34 : 0.16) + pulse * 0.12) * k));
-          glow.addColorStop(0.62, rgba(tone, (0.1 + pulse * 0.06) * k));
-          glow.addColorStop(1, rgba(tone, 0));
-          ctx.fillStyle = glow;
+          const fill = ctx.createRadialGradient(px, py, 0, px, py, r * 1.6);
+          fill.addColorStop(0, rgba(tone, ((strong ? 0.34 : 0.16) + pulse * 0.12) * k));
+          fill.addColorStop(0.62, rgba(tone, (0.1 + pulse * 0.06) * k));
+          fill.addColorStop(1, rgba(tone, 0));
+          ctx.fillStyle = fill;
           ctx.beginPath();
           ctx.arc(px, py, r * 1.6, 0, Math.PI * 2);
           ctx.fill();
@@ -403,11 +391,25 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           ctx.arc(px, py, r, 0, Math.PI * 2);
           ctx.strokeStyle = rgba(tone, 0.75);
           ctx.lineWidth = 1.5;
-          ctx.setLineDash(alert.phase === "now" ? [] : [5, 4]);
+          ctx.setLineDash(dashed ? [5, 4] : []);
           ctx.stroke();
           ctx.setLineDash([]);
-          const text = alert.phase === "now" ? `${alert.count} units` : `in ${Math.floor(alert.eta_s / 60)}:${String(Math.round(alert.eta_s % 60)).padStart(2, "0")}`;
           label(ctx, text, px, py - r - 15, tone, 11);
+        };
+        for (const alert of snap.alerts) {
+          const px = sx(alert.p[0]), py = sy(alert.p[1]), r = Math.max(alert.r * cam.ppm, 16);
+          if (!onScreen(px, py, r)) continue;
+          animating = true;
+          const text = alert.phase === "now" ? `${alert.count} vehicles` : `in ${Math.floor(alert.eta_s / 60)}:${String(Math.round(alert.eta_s % 60)).padStart(2, "0")}`;
+          glow(px, py, r, alert.kind === "stack" ? COLOR.amber : COLOR.hostile, alert.phase === "now", alert.phase !== "now", text);
+        }
+        for (const crowd of crowds.value) {
+          // a column already glowing at this site says the same
+          if (snap.alerts.some((a) => a.phase === "now" && Math.hypot(a.p[0] - crowd.p[0], a.p[1] - crowd.p[1]) < crowd.r * 0.8)) continue;
+          const px = sx(crowd.p[0]), py = sy(crowd.p[1]), r = Math.max(crowd.r * cam.ppm, 16);
+          if (!onScreen(px, py, r)) continue;
+          animating = true;
+          glow(px, py, r, COLOR.amber, true, false, `${crowd.count} vehicles`);
         }
       }
 
@@ -483,8 +485,7 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
               ctx.fillStyle = COLOR.ink;
               ctx.fill();
             }
-            if (!dead && suspects.get(si)?.has(slot)) maybeMark(ux + 10, uy - 10);
-            if (cam.ppm > 0.3) label(ctx, c.units[u.u]?.s ?? c.units[u.u]?.n ?? u.u, ux, uy + 13, rgba(COLOR.ink, 0.85), 10);
+            if (!dead && inFocus(si) && suspects.get(si)?.has(slot)) maybeMark(ux + 10, uy - 10);
           });
         }
         if (!detail || !minor) {
@@ -505,8 +506,8 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
             ctx.stroke();
             ctx.setLineDash([]);
           }
-          if (!out && suspects.has(si)) maybeMark(px + 14, cy - 14);
-          if (state.captured) {
+          if (!out && inFocus(si) && suspects.has(si)) maybeMark(px + 14, cy - 14);
+          if (state.captured && inFocus(si)) {
             // taken from its original owner during the battle
             label(ctx, isEnemy ? "taken by enemy" : "taken by you", px, cy - 30, isEnemy ? COLOR.hostile : COLOR.friendly, 10.5);
           }
@@ -523,13 +524,14 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           }
         }
         const below = py + (style !== "simple" ? 16 : size + 4);
-        if (layers.labels && labelZoom && !minor && !detail) {
+        const named = (layers.labels || si === selected.value) && labelZoom && !minor && !detail;
+        if (named) {
           const status = state.destroyed ? (site.cat === "ship" ? " · sunk" : " · destroyed") : state.disarmed ? " · weapons destroyed" : "";
           label(ctx, `${siteName(site)}${status}`, px, below, out ? rgba(COLOR.hostile, 0.95) : rgba(COLOR.ink, 0.85), 11);
         }
-        if (soonest !== null && labelZoom && (!minor || detail)) {
+        if (soonest !== null && inFocus(si)) {
           // a destroyed unit here comes back on a timer
-          label(ctx, `back in ${Math.floor(soonest / 60)}:${String(Math.round(soonest % 60)).padStart(2, "0")}`, px, below + (layers.labels && !detail && !minor ? 14 : 0), COLOR.amber, 10.5);
+          label(ctx, `back in ${Math.floor(soonest / 60)}:${String(Math.round(soonest % 60)).padStart(2, "0")}`, px, below + (named ? 14 : 0), COLOR.amber, 10.5);
         }
       }
 
@@ -582,8 +584,7 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
             ctx.strokeStyle = COLOR.poi;
             ctx.lineWidth = 2.25;
             ctx.stroke();
-            const away = snap.player ? ` · ${(Math.hypot(contact.p[0] - snap.player.p[0], contact.p[1] - snap.player.p[1]) / 1000).toFixed(1)} km` : "";
-            label(ctx, `Point of interest${away}`, px, py + 31, COLOR.poi, 12);
+            if (snap.player) label(ctx, `${(Math.hypot(contact.p[0] - snap.player.p[0], contact.p[1] - snap.player.p[1]) / 1000).toFixed(1)} km`, px, py + 31, COLOR.poi, 12);
             continue;
           }
           if (contact.kind === "air" && !layers.aircraft) continue;
@@ -622,10 +623,24 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           if (!onScreen(px, py)) continue;
           const color = sideColor(convoy.enemy);
           const angle = Math.atan2(convoy.dir[0], convoy.dir[1]);
+          const isHover = convoy.id === hoverConvoy;
+          if (isHover) {
+            ctx.beginPath();
+            ctx.arc(px, py, 15, 0, Math.PI * 2);
+            ctx.strokeStyle = rgba(COLOR.ink, 0.75);
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
           drawChevron(ctx, px, py, angle, 9, color, convoy.state === "observed" ? "solid" : convoy.state === "predicted" ? "hollow" : "ghost");
-          if (convoy.enemy || cam.ppm > 0.02) {
-            const tag = convoy.state === "observed" ? `×${convoy.n}` : convoy.state === "predicted" ? `×${convoy.n} est.` : "?";
-            label(ctx, tag, px + 12, py - 6, convoy.state === "observed" ? COLOR.ink : COLOR.amber, 10.5, "left");
+          if (isHover) {
+            const what = `${convoy.n} ${convoy.kind === "armor" ? "armoured vehicles" : convoy.kind === "supply" ? "supply trucks" : "vehicles"}`;
+            const how = convoy.state === "observed" ? "" : convoy.state === "predicted" ? ` · estimated, unseen ${Math.round((convoy.unseen_s ?? 0) / 60)} min` : " · expected";
+            label(ctx, `${convoy.enemy ? "Enemy" : "Friendly"} column · ${what}${how}`, px + 20, py - 14, convoy.state === "observed" ? COLOR.ink : COLOR.amber, 11, "left");
+            const dest = convoy.to !== null ? v.sites[convoy.to] : null;
+            if (dest) {
+              const eta = convoy.eta_s !== null ? ` in ${Math.floor(convoy.eta_s / 60)}:${String(Math.round(convoy.eta_s % 60)).padStart(2, "0")}` : "";
+              label(ctx, `to ${siteName(dest)}${eta}`, px + 20, py + 1, rgba(COLOR.ink, 0.8), 10.5, "left");
+            }
           }
         }
         if (snap.player) {
@@ -656,21 +671,6 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
         }
       }
 
-      // --- ruler
-      if (measure) {
-        const [ax, az] = measure.a, [bx, bz] = measure.b;
-        ctx.beginPath();
-        ctx.moveTo(sx(ax), sy(az));
-        ctx.lineTo(sx(bx), sy(bz));
-        ctx.strokeStyle = COLOR.ink;
-        ctx.lineWidth = 1.25;
-        ctx.setLineDash([6, 4]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        const d = Math.hypot(bx - ax, bz - az);
-        const bearing = (Math.atan2(bx - ax, bz - az) * 180) / Math.PI;
-        label(ctx, `${(d / 1000).toFixed(1)} km · ${String(Math.round((bearing + 360) % 360)).padStart(3, "0")}°`, sx(bx) + 10, sy(bz) + 8, COLOR.ink, 12, "left");
-      }
       return animating;
     };
 
@@ -711,6 +711,20 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       });
       return best;
     };
+    const convoyAt = (px: number, py: number): number | null => {
+      const snap = isLive.value ? snapshot.value : null;
+      if (!snap || !convoysShown.value) return null;
+      let best: number | null = null, bestD = 14;
+      for (const convoy of snap.convoys) {
+        if (!convoy.enemy && prefs.value.enemyOnly) continue;
+        const d = Math.hypot(sx(convoy.p[0]) - px, sy(convoy.p[1]) - py);
+        if (d < bestD) {
+          bestD = d;
+          best = convoy.id;
+        }
+      }
+      return best;
+    };
     const siteAt = (px: number, py: number): number | null => {
       const v = variant.value;
       if (!v) return null;
@@ -738,23 +752,13 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
     };
     const down = (e: PointerEvent) => {
       const [px, py] = point(e);
+      if (e.button !== 0) return;
       host.setPointerCapture(e.pointerId);
-      if (e.shiftKey || e.button === 2) {
-        measuring = true;
-        const w = toWorld(px, py);
-        measure = { a: w, b: w };
-        return;
-      }
       drag = { x: px, y: py, moved: false };
     };
     const move = (e: PointerEvent) => {
       const [px, py] = point(e);
       onCursor?.(toWorld(px, py));
-      if (measuring && measure) {
-        measure = { a: measure.a, b: toWorld(px, py) };
-        invalidate();
-        return;
-      }
       if (drag) {
         const dx = px - drag.x, dy = py - drag.y;
         if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
@@ -775,19 +779,18 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       }
       const unit = unitAt(px, py);
       const hit = unit ? null : siteAt(px, py);
+      const convoy = unit || hit !== null ? null : convoyAt(px, py);
+      if (convoy !== hoverConvoy) {
+        hoverConvoy = convoy;
+        invalidate();
+      }
       if (unit?.site !== hoveredUnit.value?.site || unit?.slot !== hoveredUnit.value?.slot) hoveredUnit.value = unit;
       if (hit !== hovered.value) hovered.value = hit;
       hoverAt.value = hit !== null || unit ? { x: e.clientX, y: e.clientY } : null;
-      host.style.cursor = hit !== null || unit ? "pointer" : "grab";
+      host.style.cursor = hit !== null || unit ? "pointer" : convoy !== null ? "default" : "grab";
     };
     const up = (e: PointerEvent) => {
       const [px, py] = point(e);
-      if (measuring) {
-        measuring = false;
-        if (measure && Math.hypot(measure.a[0] - measure.b[0], measure.a[1] - measure.b[1]) * cam.ppm < 6) measure = null;
-        invalidate();
-        return;
-      }
       if (drag && !drag.moved) selected.value = unitAt(px, py)?.site ?? siteAt(px, py);
       drag = null;
     };
@@ -806,6 +809,10 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
     };
     const leave = () => {
       onCursor?.(null);
+      if (hoverConvoy !== null) {
+        hoverConvoy = null;
+        invalidate();
+      }
       if (hovered.value !== null) hovered.value = null;
       hoveredUnit.value = null;
       hoverAt.value = null;
