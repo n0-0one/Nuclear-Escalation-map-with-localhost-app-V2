@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "game_version": "2.63.0.5",
+ "game_version": "2.63.0.12",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "c76218e0b8c5a85406335b08169104ed9d92e886"
+  "commit": "9c22889555881fc55987a54d597b5f6f84410208"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -32,8 +32,8 @@
  ],
  "files": {
   "core.json": {
-   "sha256": "f6173ff302abafea57ced2de33cd86fce8517309fa720ce3ad0068372871369d",
-   "bytes": 260702
+   "sha256": "cdff8b02fc4851cab599a8e7e91e37f0e2b38c95c440b79a859d1ce8448beb5c",
+   "bytes": 261376
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -647,7 +647,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/levels/air_northern_islands.blkx",
-   "sha": "943e9eda99c051b0933f7b7e9b888fc5496642f9"
+   "sha": "3740448879905f8ede945a80ce89b75d36d3dd7c"
   },
   {
    "path": "aces.vromfs.bin_u/levels/air_south_eastern_city.blkx",
@@ -782,5 +782,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-16T00:44:46Z"
+ "generated": "2026-12-16T15:38:28Z"
 }
