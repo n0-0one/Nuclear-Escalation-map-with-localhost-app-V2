@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "game_version": "2.62.0.35",
+ "game_version": "2.63.0.5",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "d1bd9152c86a232aad6b5ed360757cccff8f5e63"
+  "commit": "c76218e0b8c5a85406335b08169104ed9d92e886"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -32,8 +32,8 @@
  ],
  "files": {
   "core.json": {
-   "sha256": "a417c856b76818031c9327b13051530c27595cbc8d675d935a5e052a4e02260a",
-   "bytes": 257855
+   "sha256": "f6173ff302abafea57ced2de33cd86fce8517309fa720ce3ad0068372871369d",
+   "bytes": 260702
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -48,8 +48,8 @@
    "bytes": 2804658
   },
   "levels/archipelago.json": {
-   "sha256": "ca8761d5f98dd12cfa2f895d3cb4ef16e39619d7c32461216db028840e7d67b5",
-   "bytes": 297926
+   "sha256": "8eb7a853915409a5b983d66fe3988b9406a7d5438ed988984a0c9e9271e6fc05",
+   "bytes": 298176
   },
   "levels/archipelago.roads.json": {
    "sha256": "a0ffd99b508e70a991ab28425245a87fd84229b6bd401862c5f44d6e9546c1fa",
@@ -68,8 +68,8 @@
    "bytes": 3237768
   },
   "levels/kamchatka.json": {
-   "sha256": "4de3c3903d8f29b110b2e32fa3e04999877da42fab8a390d5abf2c4783dc2f0b",
-   "bytes": 273225
+   "sha256": "c2525518aebaaafd45f3c7e1f7ad8ad1c88f66691930edb27b819ad2e4ba8b6f",
+   "bytes": 273199
   },
   "levels/kamchatka.roads.json": {
    "sha256": "b5bf542eb676fa3653b1e6d1361c23967eb84322eecb4dd79a3e2ddef8133c31",
@@ -88,8 +88,8 @@
    "bytes": 4037610
   },
   "levels/northern_islands.json": {
-   "sha256": "eac82a65b7e21ad82ce9dd3912a4a0cd08be835ea588aa79d0982d7859e2a25e",
-   "bytes": 328633
+   "sha256": "547d68aa238c2e955b57a73fddb09742b799ac4d32653f9a75af21524cfa1ee8",
+   "bytes": 328739
   },
   "levels/northern_islands.roads.json": {
    "sha256": "0bcdd0de3fd6f00d302cc24f53a29efbdc13e12c82bc3505de93813125c25916",
@@ -108,8 +108,8 @@
    "bytes": 1144582
   },
   "levels/south_eastern_city.json": {
-   "sha256": "2370c9b7fb1581d0821abf63cb7a3782743c269abbff209624d181d7be93ed76",
-   "bytes": 277089
+   "sha256": "e4fff19d13acffdff78abbb8fc0369d9b387e15cfd59abddb9534af136ceeb43",
+   "bytes": 277433
   },
   "levels/south_eastern_city.roads.json": {
    "sha256": "1fec90b7bd08ae2831dee7674e467242bf02962a56a6f0695b17edba1f0dab90",
@@ -655,7 +655,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/airfields.blkx",
-   "sha": "98246a2bf800acb07321cd81c021f5b619d01cbe"
+   "sha": "478554586a5279e2f233e1771abc3823bee659ef"
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/awacs.blkx",
@@ -663,7 +663,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/coastal_asm.blkx",
-   "sha": "e874a4029214750e7cfa996879ac2b70ebdb00d3"
+   "sha": "1b33e44af41774f1f58c611e879e908d35f26003"
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/common.blkx",
@@ -679,7 +679,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/factory_tank.blkx",
-   "sha": "38b124fa4ec5ea5add8594df09a30c7b91b34287"
+   "sha": "ffd720e8a1fbd2b4b67e67f06e8c488e8085ecc3"
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/sam_sites.blkx",
@@ -695,27 +695,27 @@
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_archipelago_mirror_nuclear_escalation_tdm.blkx",
-   "sha": "29780d7b5d7cd3bef1eeb340651bc28bb4b695f3"
+   "sha": "8d190b299377d20dfda1552cf928a282b5f0b743"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_archipelago_nuclear_escalation_tdm.blkx",
-   "sha": "4b5252641c327f9960320cdabd4aba8a8d25a587"
+   "sha": "6a6e86d2ece70fa1f498a55c4ad45f37ab885fbd"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_mirror_nuclear_escalation_tdm.blkx",
-   "sha": "300db89b973bab85715fa59527cbd3f6d098ab97"
+   "sha": "850773816eadb09e66aa50ebc957b2a18673ed5b"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_nuclear_escalation_tdm.blkx",
-   "sha": "f6814200f49c83c5fa51ed0b577703051ff66437"
+   "sha": "0687eebd961a4830881e1d05f657c851ec3cb97c"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_south_eastern_city_mirror_nuclear_escalation_tdm.blkx",
-   "sha": "9b25ac52537c02be686122917b49ca4678954334"
+   "sha": "79ce22cd3dbec29d6a746704646b087907debe0c"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_south_eastern_city_nuclear_escalation_tdm.blkx",
-   "sha": "c154d9ceb2f0a6b125cc397963cef4100b4a55f6"
+   "sha": "e09995a5d7db4658a435d65e8f94c424bf9b8af3"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/ecs_templates_rank_tables.blkx",
@@ -723,11 +723,11 @@
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/northern_islands_mirror_nuclear_escalation_tdm.blkx",
-   "sha": "10c6efb2ca400c218640b79839fae92b550ba471"
+   "sha": "cd319b5178fa26f23025b42f0e2a17e10395a8d2"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/northern_islands_nuclear_escalation_tdm.blkx",
-   "sha": "28a9fd0fd1a14509269bd41bb7decea5054fda8e"
+   "sha": "494a3da001963d8b9157dfe7bc32da4714c5c6a5"
   },
   {
    "path": "mis.vromfs.bin_u/gamedata/missions/templates/air_templates/nuclear_escalation_template.blkx",
@@ -782,5 +782,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-11T21:24:06Z"
+ "generated": "2026-12-16T00:44:46Z"
 }
