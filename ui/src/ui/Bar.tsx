@@ -151,9 +151,10 @@ function LayersPopover() {
       </div>
       <h4>Map picture</h4>
       <label class="light-row">
-        <span>Dim</span>
-        <input type="range" min={0} max={1} step={0.05} value={p.mapLight} title="How light and lively the map picture is" onChange={(e) => setPref({ mapLight: Number((e.target as HTMLInputElement).value) })} />
-        <span>Bright</span>
+        <span>Darker</span>
+        <input type="range" min={0} max={1} step={0.05} value={p.mapLight} title="The middle is the game's own map picture" onChange={(e) => setPref({ mapLight: Number((e.target as HTMLInputElement).value) })} />
+        <span>Lighter</span>
+        {Math.abs(p.mapLight - 0.5) > 0.01 && <button class="mini" onClick={() => setPref({ mapLight: 0.5 })}>As in game</button>}
       </label>
       <h4>Overlays</h4>
       {OVERLAYS.filter(([key]) => key !== "cover" || hasTerrain).map(([key, text, hint]) => (

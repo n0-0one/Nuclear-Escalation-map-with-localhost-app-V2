@@ -336,10 +336,6 @@ def pack_images(level: str, assets: dict, source: Path | None, out: Path, config
             image = image.convert("RGB")
             if max(image.size) > size:
                 image = image.resize((size, size), Image.LANCZOS)
-            # a light unsharp mask brings back the road and text edges the encoder softens
-            from PIL import ImageFilter
-
-            image = image.filter(ImageFilter.UnsharpMask(radius=1.2, percent=45, threshold=2))
             image.save(image_out, "WEBP", quality=config["image"]["quality"], method=6)
     if image_out.exists():
         result["image"] = image_out.name

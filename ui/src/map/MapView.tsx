@@ -4,7 +4,7 @@
 
 import { useEffect, useRef } from "preact/hooks";
 import { effect } from "@preact/signals";
-import { packJson, packUrl } from "../transport";
+import { packUrl } from "../transport";
 import { convoysShown, core, crowds, enemyTeam, eraIndex, focusOn, focusRequest, hoverAt, hovered, hoveredBuilding, hoveredCluster, hoveredConvoy, hoveredUnit, isLive, level, prefs, selected, setPref, siteName, siteShown, siteStates, snapshot, variant, view } from "../store";
 import { buildingIcon, iconBitmap, iconVersion, loadIcons, SITE_ICON } from "./icons";
 import type { Level, Site } from "../types";
@@ -19,10 +19,10 @@ interface Artwork { id: string; src: string; light: number; mips: (ImageBitmap |
 /** Closer than this (screen pixels per metre), every vehicle and building is drawn on its own. */
 export const DETAIL_PPM = 0.2;
 
-/** Gamma exponent of the map picture: below 1 lifts the mid tones. */
-const gammaOf = (light: number) => 1.3 - 0.8 * light;
-/** Canvas filter that tones the map picture; the gamma part is the SVG filter below. */
-const toneOf = (light: number) => `url(#ntl-map-tone) brightness(${(0.62 + 0.45 * light).toFixed(3)}) saturate(${(0.85 + 0.45 * light).toFixed(3)}) contrast(1.05)`;
+/** Gamma exponent of the map picture: 1 in the middle of the slider, i.e. the game's own picture. */
+const gammaOf = (light: number) => 1 + (0.5 - light) * 0.8;
+/** Canvas filter for the map picture: none at the default, the picture exactly as the game draws it. */
+const toneOf = (light: number) => (Math.abs(light - 0.5) < 0.01 ? "none" : `url(#ntl-map-tone) brightness(${(1 + (light - 0.5) * 0.5).toFixed(3)})`);
 
 async function loadArtwork(l: Level, light: number): Promise<Artwork | null> {
   if (!l.image && !l.image_url) return null;
@@ -39,7 +39,7 @@ async function loadArtwork(l: Level, light: number): Promise<Artwork | null> {
     canvas.width = canvas.height = size;
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingQuality = "high";
-    // Toned once, at full size: lighter mid tones and livelier colour, still dark enough for the symbols.
+    // The game's picture as it is, unless the slider asks for darker or lighter.
     if (i === 0) ctx.filter = toneOf(light);
     ctx.drawImage(source, 0, 0, size, size);
     mips.push(canvas);
@@ -69,9 +69,6 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
     let width = 1, height = 1, dpr = 1;
     let art: Artwork | null = null;
     let fitted = "", loadingArt = "";
-    /** The level's roads as flat x, z lists by surface, drawn crisp over the picture when zoomed in. */
-    let roads: { id: string; flat: { paved: boolean; pts: number[] }[] } | null = null;
-    let loadingRoads = "";
     let baseDirty = true, liveDirty = true, frame = 0;
     /** Sites merged into one symbol at the last paint: anchor site, its members and where it was drawn. */
     let clusters: { si: number; members: number[]; x: number; y: number }[] = [];
@@ -164,33 +161,6 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       } else {
         bctx.fillStyle = "#14181a";
         bctx.fillRect(left, top, w, h);
-      }
-      // The game's map picture has about 32-64 m per pixel. Closer in, the roads
-      // are redrawn from the road network so they stay sharp.
-      const pictureScale = art && art.id === l.id ? w / art.mips[0].width : 0;
-      if (roads && roads.id === l.id && pictureScale > 1.6) {
-        const fade = Math.min(1, (pictureScale - 1.6) / 1.4);
-        bctx.save();
-        bctx.lineCap = "round";
-        bctx.lineJoin = "round";
-        const light = prefs.value.mapLight;
-        for (const paved of [false, true]) {
-          bctx.beginPath();
-          for (const road of roads.flat) {
-            if (road.paved !== paved) continue;
-            const pts = road.pts;
-            bctx.moveTo(sx(pts[0]), sy(pts[1]));
-            for (let i = 2; i + 1 < pts.length; i += 2) bctx.lineTo(sx(pts[i]), sy(pts[i + 1]));
-          }
-          // as wide as the road in the picture, so the soft original sits under it
-          bctx.lineWidth = Math.min(paved ? 18 : 10, Math.max(paved ? 3 : 2, pictureScale * (paved ? 2.6 : 1.9)));
-          const k = 0.78 + 0.3 * light;
-          bctx.strokeStyle = paved
-            ? `rgba(${Math.round(150 * k)}, ${Math.round(151 * k)}, ${Math.round(156 * k)}, ${0.95 * fade})`
-            : `rgba(${Math.round(206 * k)}, ${Math.round(186 * k)}, ${Math.round(140 * k)}, ${0.9 * fade})`;
-          bctx.stroke();
-        }
-        bctx.restore();
       }
       if (prefs.value.layers.grid && l.grid_step) {
         const [gx, gz] = l.grid_step;
@@ -1009,22 +979,6 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           fitted = `${l.id}:${view.value.variant}`;
           if (!restoreCamera(l)) fit(l);
           clamp();
-        }
-        if (l?.roads && roads?.id !== l.id && loadingRoads !== l.id) {
-          loadingRoads = l.id;
-          packJson<{ roads: { s: string; p: number[] }[] }>(`levels/${l.roads}`)
-            .then((data) => {
-              const flat = data.roads.map((road) => {
-                const pts: number[] = [];
-                for (let i = 0; i + 2 < road.p.length; i += 3) pts.push(road.p[i], road.p[i + 2]);
-                return { paved: road.s === "asphalt", pts };
-              });
-              if (level.value?.id === l.id) {
-                roads = { id: l.id, flat };
-                invalidate(true);
-              }
-            })
-            .catch(() => {});
         }
         const light = prefs.value.mapLight;
         if (l && (art?.id !== l.id || art.src !== (l.image_url ?? l.image ?? "") || art.light !== light) && loadingArt !== `${l.id}:${l.image_url ?? l.image}:${light}`) {

@@ -42,7 +42,7 @@ interface Prefs {
   follow: boolean;
   /** Terrain cover: follow the player's altitude, or use the fixed one. */
   coverLive: boolean; coverAlt: number; coverAgl: boolean;
-  /** How light and lively the map picture is, 0 (dim) to 1 (bright). */
+  /** How light the map picture is: 0 darker, 0.5 the game's own picture, 1 lighter. */
   mapLight: number;
   /** Version of these preferences, to move older saved ones to new defaults. */
   v: number;
@@ -52,7 +52,7 @@ const defaults: Prefs = {
   // Names and convoy roads show on hover; the two layers keep them on all the time.
   layers: { cover: false, rings: true, radar: false, routes: false, grid: true, labels: false, aircraft: true },
   show: [], enemyOnly: false,
-  sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false, mapLight: 0.6, v: 2,
+  sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false, mapLight: 0.5, v: 2,
 };
 function readPrefs(): Prefs {
   try {
