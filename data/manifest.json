@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "game_version": "2.63.0.12",
+ "game_version": "2.63.0.15",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "9c22889555881fc55987a54d597b5f6f84410208"
+  "commit": "c49933cfba27eccb129eb33be55543c4c1936a39"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -32,7 +32,7 @@
  ],
  "files": {
   "core.json": {
-   "sha256": "cdff8b02fc4851cab599a8e7e91e37f0e2b38c95c440b79a859d1ce8448beb5c",
+   "sha256": "e8bdbab5b55e5511c01698fb59cf8f4baae154905eaa752d44e3c14063348fa0",
    "bytes": 261376
   },
   "icons.json": {
@@ -639,7 +639,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/levels/air_archipelago.blkx",
-   "sha": "0b226f8217bdf93c2f8013e35f5bfc3867344cae"
+   "sha": "0e1b7b9ff959a7cabdae1cdd073602b501d2ab29"
   },
   {
    "path": "aces.vromfs.bin_u/levels/air_kamchatka.blkx",
@@ -647,7 +647,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/levels/air_northern_islands.blkx",
-   "sha": "3740448879905f8ede945a80ce89b75d36d3dd7c"
+   "sha": "e3e2565d678ad44c5b2df98a8e7def477302c0ca"
   },
   {
    "path": "aces.vromfs.bin_u/levels/air_south_eastern_city.blkx",
@@ -782,5 +782,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-16T15:38:28Z"
+ "generated": "2026-12-17T11:15:38Z"
 }
