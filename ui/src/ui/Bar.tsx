@@ -149,6 +149,12 @@ function LayersPopover() {
           <button key={id} class={p.iconStyle === id ? "on" : ""} onClick={() => setPref({ iconStyle: id as typeof p.iconStyle })}>{text}</button>
         ))}
       </div>
+      <h4>Map picture</h4>
+      <label class="light-row">
+        <span>Dim</span>
+        <input type="range" min={0} max={1} step={0.05} value={p.mapLight} title="How light and lively the map picture is" onChange={(e) => setPref({ mapLight: Number((e.target as HTMLInputElement).value) })} />
+        <span>Bright</span>
+      </label>
       <h4>Overlays</h4>
       {OVERLAYS.filter(([key]) => key !== "cover" || hasTerrain).map(([key, text, hint]) => (
         <button key={key} class="switch-row" onClick={() => toggleLayer(key)} aria-pressed={!!layers[key]}>

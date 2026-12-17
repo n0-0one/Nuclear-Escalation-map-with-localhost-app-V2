@@ -1,6 +1,6 @@
 # Map data and updates
 
-Everything the app knows about the event lives in the `data/` folder (about 19 MB for all four maps: Archipelago, Volcano Valley, South Eastern City and Northern Islands):
+Everything the app knows about the event lives in the `data/` folder (about 25 MB for all four maps: Archipelago, Volcano Valley, South Eastern City and Northern Islands):
 
 | File | Contents |
 |---|---|

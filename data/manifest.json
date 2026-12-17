@@ -32,8 +32,8 @@
  ],
  "files": {
   "core.json": {
-   "sha256": "e8bdbab5b55e5511c01698fb59cf8f4baae154905eaa752d44e3c14063348fa0",
-   "bytes": 261376
+   "sha256": "0639252431da61d9f85834891099a39ae98bb44a509b83ce522b29bc08ece491",
+   "bytes": 261927
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -56,8 +56,8 @@
    "bytes": 354112
   },
   "levels/archipelago.webp": {
-   "sha256": "07682181c961f348fc9ca86afb2793d4193e98c32ba46294f67f94fd593b320b",
-   "bytes": 1566546
+   "sha256": "a1af76e8308f32ed4b28710cb278ae209a05a357e9f5c106b763720cf4159749",
+   "bytes": 3466808
   },
   "levels/kamchatka.height.json": {
    "sha256": "b66753c6bd57d28fd9b371a74abdcb5a751d8ada2d18a3c8200ce0482661d8d4",
@@ -76,8 +76,8 @@
    "bytes": 264097
   },
   "levels/kamchatka.webp": {
-   "sha256": "4e7b4add9b7219a5702b45eda6c2ff8d38ffb1e922fd7d69ffc78c81fd9bfdd2",
-   "bytes": 1557450
+   "sha256": "ed5585656f0f4858db4b3aefb778d9350aab3e7cab7322464c4464ff7db110a3",
+   "bytes": 4323080
   },
   "levels/northern_islands.height.json": {
    "sha256": "9a0411d500403ef16e43d29c38d058c91181cbedfe6a8d19bf16e1c19cd083d4",
@@ -96,8 +96,8 @@
    "bytes": 206464
   },
   "levels/northern_islands.webp": {
-   "sha256": "851a4380f87672869aceeaa2619e3a507eb1c4e842853ef606ba4052c7c2ca00",
-   "bytes": 556678
+   "sha256": "0554f55904a237b0b737db8966abc3f9fac4d3e7907c33e34670e16cf9ab9a3c",
+   "bytes": 1403522
   },
   "levels/south_eastern_city.height.json": {
    "sha256": "70751f5da5dfd62c57c30f0a6179d5dc6bdb07509d74d427ed2b4a08a93d3efa",
@@ -116,8 +116,8 @@
    "bytes": 157249
   },
   "levels/south_eastern_city.webp": {
-   "sha256": "2949a71e80ced291bb5e8064e77aa7834fa8c9dd5abff4ee6272fadfbab05139",
-   "bytes": 356562
+   "sha256": "8797c6fcbde7a917118e8add3b9dcc4706b4ad925ca6bdb05cb7d48d69342b43",
+   "bytes": 1028966
   },
   "units/2s19m1.webp": {
    "sha256": "1456826ec396fd2f1dee528212e89c13d4d1f8383560c7380f140da4639563c2",
@@ -155,21 +155,33 @@
    "sha256": "21f4a7481815648efccbcab9093f702cbdd7dcdba5116875d7f80f3d53a7bd41",
    "bytes": 8864
   },
+  "units/_ammo_truck.webp": {
+   "sha256": "a8fd7a1cdaba51cc9748f2cbe04932bf38cd85ab12eb4226cacce674cbe36977",
+   "bytes": 4392
+  },
   "units/_carrier.webp": {
-   "sha256": "8adcf40cd0d4760fee09b015fb34acd083a9bb0428131dba14b6a56fd896cf3a",
-   "bytes": 1528
+   "sha256": "83f766cefadb6998130450ceecd57f4f117a58ef7acac17e2be79072cfecd2cb",
+   "bytes": 2922
   },
-  "units/_launcher.webp": {
-   "sha256": "71e89f9b093a6ae5e4719541e0361fd9916cf7a441da32d446d1e56235b6859d",
-   "bytes": 3564
+  "units/_coastal.webp": {
+   "sha256": "4db70bf001cbd0211f8ea809aa6f6d697aab53ba6f0fcea1309a400d65cc21d6",
+   "bytes": 5276
   },
-  "units/_ship.webp": {
-   "sha256": "a200cae5bfac2ab851e5a633437aae11f14834d45b1271059e9b8358ae702daa",
-   "bytes": 1582
+  "units/_destroyer.webp": {
+   "sha256": "a2dd84ea8a70c1424ea3aca7b779f7e689f62f827d391692f86d6a77138707f1",
+   "bytes": 3982
   },
-  "units/_truck.webp": {
-   "sha256": "0be5cf07b6baef18746f10c66a40565ca306bf1f494e9e77fe18c57250d54ec7",
-   "bytes": 2106
+  "units/_frigate.webp": {
+   "sha256": "515d333ea6f03e917b54c5c07ccb93b23c87817e2d8f45d29aea1de472d89336",
+   "bytes": 3954
+  },
+  "units/_fuel_truck.webp": {
+   "sha256": "641cf14bb7caddf4daaecfc29344c383fdb7eef158478ba157f572dcc694c2cf",
+   "bytes": 3922
+  },
+  "units/_tbm.webp": {
+   "sha256": "7d5430977c08cdd686a993fa91ede522339d2e5551ce8652c6ea042eee247af2",
+   "bytes": 4770
   },
   "units/aircraftcarrier_admiral_kuznetsov.webp": {
    "sha256": "51366993100f59e44fa96df40b0d26b7acd70e4a7de334c82f066afb50292bb6",
@@ -187,6 +199,10 @@
    "sha256": "340b2c3db16963aa9f3f1cb0e5f526d2df7cf5bc2c4c82549bd3421fffdf9212",
    "bytes": 14598
   },
+  "units/assembly_area_ammo_storage_a.webp": {
+   "sha256": "153cddb518fe2a9d09bf4a4293eb81055a955ff2dd1d6d71a4dc105a6436de2c",
+   "bytes": 8126
+  },
   "units/bmp_1.webp": {
    "sha256": "ccdbf2af1ed1c262cb4f599a8cfa897158dcc92c425cdc98c853f07e4c06b7a8",
    "bytes": 10220
@@ -198,6 +214,18 @@
   "units/bmp_3.webp": {
    "sha256": "0d5c9c9a9a0d1285c8633b6e39871d3236672ad99144babab855f59c6e44cb0a",
    "bytes": 11194
+  },
+  "units/bombtarget_oil_storage_07_a.webp": {
+   "sha256": "1b515e1adaf047ac75762b9e09fa90db1d96a16bb01deaeab1f36c164a5b6ac3",
+   "bytes": 8506
+  },
+  "units/bombtarget_oil_storage_08_a.webp": {
+   "sha256": "3ed4790a198669ae4c276288939bb8ad903d2a135678961750e0073984bed18c",
+   "bytes": 7414
+  },
+  "units/bombtarget_tank_garage_building_01_a.webp": {
+   "sha256": "638f8b595b2888ee3ceda0e65642689bf4f00bb02eedc12a16c9b191d5a08982",
+   "bytes": 7786
   },
   "units/btr_zd.webp": {
    "sha256": "1756b77d71883b22f2571d0a3425c9cd2e1fab3f841547b4c22811ddbd16637d",
@@ -782,5 +810,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-17T11:15:38Z"
+ "generated": "2026-12-17T12:24:31Z"
 }

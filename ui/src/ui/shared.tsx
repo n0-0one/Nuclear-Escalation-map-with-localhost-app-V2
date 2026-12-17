@@ -1,9 +1,10 @@
 // Small pieces shared by the panels.
 
 import { packUrl } from "../transport";
-import { iconUri } from "../map/icons";
-import { core, eraIndex, prefs, siteStates } from "../store";
-import type { Site, UnitSpec } from "../types";
+import { buildingIcon, iconUri } from "../map/icons";
+export { buildingIcon };
+import { core, eraIndex, prefs, siteStates, variant } from "../store";
+import type { Convoy, Site, UnitSpec } from "../types";
 
 export const TEAM_NAME: Record<number, string> = { 1: "USSR & China", 2: "NATO & allies" };
 
@@ -36,6 +37,30 @@ export function unitGroups(site: Site, siteIndex: number): UnitGroup[] {
   return [...groups.values()];
 }
 
+/**
+ * What a column is made of in this BR bracket, from the game's convoy
+ * templates: one list per possible makeup (fuel or ammo trucks, tanks or
+ * self-propelled guns).
+ */
+export function convoyMakeup(convoy: Convoy): { label: string; units: { id: string; count: number; role: string }[] }[] {
+  const c = core.value, v = variant.value;
+  const era = c?.eras[eraIndex.value]?.id;
+  if (!c || !era) return [];
+  const armored = convoy.kind === "armor";
+  const entry = (c.convoys[armored ? "armored" : "resource"] ?? []).find((item) => item.eras?.includes(era));
+  if (!entry) return [];
+  const side = convoy.team === 1 ? "redfor" : "blufor";
+  const from = convoy.from !== null && v ? v.sites[convoy.from]?.cat : null;
+  const kinds: [string, string][] = armored
+    ? [["standard", "Tanks"], ["spg", "Sometimes self-propelled guns instead"]]
+    : from === "fuel_factory" ? [["fuel", "Fuel trucks"]]
+    : from === "ammo_factory" ? [["ammo", "Ammo trucks"]]
+    : [["fuel", "Fuel trucks"], ["ammo", "or ammo trucks"]];
+  return kinds
+    .map(([key, label]) => ({ label, units: ((entry[key]?.[side] ?? []) as { name: string; count: number; role: string }[]).map((u) => ({ id: u.name, count: u.count, role: u.role })) }))
+    .filter((group) => group.units.length);
+}
+
 /** The game's map symbol for a unit, in the chosen style. */
 export function MapSymbol({ type, enemy, dead, size = 26 }: { type: string; enemy: boolean; dead?: boolean; size?: number }) {
   const style = prefs.value.iconStyle;
@@ -51,11 +76,22 @@ export function MapSymbol({ type, enemy, dead, size = 26 }: { type: string; enem
 export function UnitPicture({ spec, dead, enemy = true }: { spec: UnitSpec | undefined; dead?: boolean; enemy?: boolean }) {
   const art = spec?.img && !spec.img_generic ? packUrl(`units/${spec.img}.webp`) : null;
   const slot = !art && spec?.slot ? packUrl(`units/${spec.slot}.webp`) : null;
+  // a plain drawing of the unit's class when the game has no picture of it
+  const drawing = !art && !slot && spec?.img ? packUrl(`units/${spec.img}.webp`) : null;
   return (
-    <span class={`pic ${dead ? "dead" : ""} ${art ? "" : "small"}`}>
-      {art && <img src={art} alt="" loading="lazy" draggable={false} />}
+    <span class={`pic ${dead ? "dead" : ""} ${art || drawing ? "" : "small"} ${drawing ? "generic" : ""}`}>
+      {(art || drawing) && <img src={(art || drawing)!} alt="" loading="lazy" draggable={false} />}
       {slot && <img src={slot} alt="" loading="lazy" draggable={false} />}
-      {!art && !slot && <MapSymbol type={spec?.it ?? "tank"} enemy={enemy} dead={dead} size={30} />}
+      {!art && !slot && !drawing && <MapSymbol type={spec?.it ?? "tank"} enemy={enemy} dead={dead} size={30} />}
+    </span>
+  );
+}
+
+/** A depot building's picture (fuel tanks, ammo store, tank garage). */
+export function BuildingPicture({ img, dead }: { img?: string; dead?: boolean }) {
+  return (
+    <span class={`pic ${dead ? "dead" : ""}`}>
+      {img && <img src={packUrl(`units/${img}.webp`)} alt="" loading="lazy" draggable={false} />}
     </span>
   );
 }

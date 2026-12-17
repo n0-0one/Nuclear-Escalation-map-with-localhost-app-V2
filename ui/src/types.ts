@@ -20,6 +20,8 @@ export interface Core {
   nukes: { id: string; yield_kt: number }[]; levels: LevelRef[];
   rules: Record<string, any>; respawn: any[]; template_restore: { restore_seconds?: number; depot_repair_seconds?: number };
   convoys: Record<string, any[]>;
+  /** Depot buildings: name, hit points and picture. */
+  buildings?: Record<string, { n: string; hp?: number; img?: string }>;
 }
 export interface Placement { u: string; p: V2; e: number; r?: string; l?: string; tr?: number; x?: number }
 export interface Site {

@@ -2,10 +2,10 @@
 // or the details of the site you clicked.
 
 import { command } from "../transport";
-import { core, enemyTeam, eraIndex, focusOn, hoverAt, hovered, hoveredUnit, isLive, prefs, selected, setPref, siteName, siteStates, snapshot, variant } from "../store";
+import { core, enemyTeam, eraIndex, focusOn, hoverAt, hovered, hoveredBuilding, hoveredCluster, hoveredConvoy, hoveredUnit, isLive, prefs, selected, setPref, siteName, siteStates, snapshot, variant } from "../store";
 import type { Alert, Convoy, Cue, Snapshot, Variant } from "../types";
 import { bearing, clock, km, oclock, weaponLabel } from "./format";
-import { Icon, MapSymbol, TEAM_NAME, UnitPicture, unitGroups } from "./shared";
+import { BuildingPicture, buildingIcon, convoyMakeup, Icon, MapSymbol, TEAM_NAME, UnitPicture, unitGroups } from "./shared";
 
 const TABS = [["strike", "Strike"], ["defence", "Air defence"], ["convoys", "Convoys"], ["log", "Log"]] as const;
 
@@ -189,7 +189,6 @@ function SiteDetail({ index, v }: { index: number; v: Variant }) {
   const mark = (slot: number | null, destroyed: boolean | null) =>
     command("mark", { site: index, ...(slot !== null ? { slot } : {}), ...(destroyed !== null ? { destroyed } : {}) });
   const schedule = snapshot.value?.schedules.find((s) => s.site === index);
-  void c;
   return (
     <div class="detail">
       <button class="back" onClick={() => (selected.value = null)}>{Icon.back} Back</button>
@@ -247,7 +246,21 @@ function SiteDetail({ index, v }: { index: number; v: Variant }) {
             </div>
           );
         })}
-        {groups.length === 0 && <Empty>No units here in this BR bracket.</Empty>}
+        {[...new Set((site.bld ?? []).filter((b) => (b.e >> eraIndex.value) & 1).map((b) => b.u))].map((id) => {
+          const spec = c.buildings?.[id];
+          const count = (site.bld ?? []).filter((b) => b.u === id && (b.e >> eraIndex.value) & 1).length;
+          const dead = live && !!state?.destroyed;
+          return (
+            <div class={`vehicle ${dead ? "dead" : ""}`} key={id}>
+              <BuildingPicture img={spec?.img} dead={dead} />
+              <div class="v-main">
+                <b>{spec?.n ?? id.replace(/^nt_/, "").replace(/_/g, " ")}{count > 1 ? ` × ${count}` : ""}</b>
+                <span>Building{spec?.hp ? ` · ${spec.hp.toLocaleString("en")} HP` : ""}</span>
+              </div>
+            </div>
+          );
+        })}
+        {groups.length === 0 && !(site.bld ?? []).length && <Empty>No units here in this BR bracket.</Empty>}
       </div>
       {live && groups.length > 0 && (
         <div class="actions">
@@ -370,11 +383,124 @@ function UnitHoverCard({ siteIndex, slot, at, v }: { siteIndex: number; slot: nu
   );
 }
 
-/** Follows the pointer while it rests on a site: what is there, at a glance. */
+/** Keeps a card of the given size next to the pointer and inside the window. */
+function placeCard(at: { x: number; y: number }, width: number, height: number) {
+  const left = at.x + 18 + width > window.innerWidth ? at.x - width - 18 : at.x + 18;
+  const top = Math.max(8, Math.min(at.y - 20, window.innerHeight - height - 8));
+  return { left: `${left}px`, top: `${top}px`, width: `${width}px` };
+}
+
+/** A depot building: what it is, how much it takes to destroy, which site it belongs to. */
+function BuildingHoverCard({ siteIndex, index, at, v }: { siteIndex: number; index: number; at: { x: number; y: number }; v: Variant }) {
+  const site = v.sites[siteIndex];
+  const building = site?.bld?.[index];
+  if (!building) return null;
+  const spec = core.value?.buildings?.[building.u];
+  const state = siteStates.value.get(siteIndex);
+  const enemy = (state?.owner ?? site.team) === enemyTeam.value;
+  const dead = isLive.value && !!state?.destroyed;
+  const name = spec?.n ?? building.u.replace(/^nt_/, "").replace(/_/g, " ");
+  return (
+    <div class="hover unit-hover material" style={placeCard(at, 300, 170)}>
+      <div class="unit-hover-head">
+        <BuildingPicture img={spec?.img} dead={dead} />
+        <div class="unit-hover-text">
+          <b class="hover-title">{name}</b>
+          <span class="hover-sub">Building</span>
+          <span class="hover-sub dim">{siteName(site)}</span>
+        </div>
+        <MapSymbol type={buildingIcon(building.u)} enemy={enemy} dead={dead} size={24} />
+      </div>
+      <dl class="facts compact">
+        {spec?.hp && (<><dt>Strength</dt><dd>{spec.hp.toLocaleString("en")} HP</dd></>)}
+        <dt>Side</dt><dd>{enemy ? "Enemy" : "Friendly"}</dd>
+      </dl>
+      {dead && <span class="unit-status dead">Destroyed</span>}
+    </div>
+  );
+}
+
+/** A column on the road: what it carries, where it goes, and the vehicles it is made of. */
+function ConvoyHoverCard({ id, at, v }: { id: number; at: { x: number; y: number }; v: Variant }) {
+  const convoy = snapshot.value?.convoys.find((c) => c.id === id);
+  const c = core.value;
+  if (!convoy || !c) return null;
+  const makeup = convoyMakeup(convoy);
+  const from = convoy.from !== null ? v.sites[convoy.from] : null, to = convoy.to !== null ? v.sites[convoy.to] : null;
+  const how = convoy.state === "observed" ? "On the map now" : convoy.state === "predicted" ? `Estimated · unseen for ${clock(convoy.unseen_s ?? 0)}` : "Expected to leave soon";
+  const tiles = makeup.reduce((n, group) => n + Math.ceil(group.units.length / 2), 0);
+  return (
+    <div class="hover material" style={placeCard(at, 300, 120 + tiles * 92 + makeup.length * 18)}>
+      <span class={`tag ${convoy.enemy ? "enemy" : "friendly"}`}>{convoy.enemy ? "Enemy" : "Friendly"} {convoy.kind === "armor" ? "armoured column" : convoy.kind === "supply" ? "supply column" : "column"}</span>
+      <b class="hover-title">{convoy.n} vehicles</b>
+      <span class="hover-sub">{how}</span>
+      {(from || to) && (
+        <span class="hover-sub">{from ? siteName(from) : "?"} → {to ? siteName(to) : "?"}{convoy.eta_s !== null ? ` · arrives in ${clock(convoy.eta_s)}` : ""}</span>
+      )}
+      {makeup.map((group) => (
+        <div key={group.label}>
+          <span class="hover-sub dim group-label">{group.label}</span>
+          <div class="hover-grid">
+            {group.units.map((u) => {
+              const spec = c.units[u.id];
+              return (
+                <div class="tile" key={u.id}>
+                  <UnitPicture spec={spec} enemy={convoy.enemy} />
+                  <span class="tile-name">{(spec?.s ?? spec?.n ?? u.id.split("/").pop()!).replace(/"/g, "")}</span>
+                  <span class="tile-count">× {u.count}{u.role !== "vehicle" ? ` · ${u.role}` : ""}</span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const SITE_SYMBOL: Record<string, string> = {
+  fuel_factory: "fuel_storage", ammo_factory: "ammo_storage", assembly_area: "tank_storage", strongpoint: "pillbox",
+  long_sam: "sam", short_sam: "sam", sam_cover: "spaa", spaa_cover: "spaa", ew_radar: "radar_station", mlrs: "mlrs", tbm: "tbm", coastal: "mlrs", airfield: "airdefence", ship: "destroyer",
+};
+
+/** Several sites drawn as one symbol when zoomed out. */
+function ClusterHoverCard({ members, at, v }: { members: number[]; at: { x: number; y: number }; v: Variant }) {
+  const states = siteStates.value, live = isLive.value;
+  return (
+    <div class="hover material" style={placeCard(at, 280, 70 + members.length * 30)}>
+      <b class="hover-title">{members.length} sites here</b>
+      <span class="hover-sub dim">Zoom in or click to see them apart</span>
+      <ul class="cluster-list">
+        {members.map((si) => {
+          const site = v.sites[si], state = states.get(si);
+          const enemy = (state?.owner ?? site.team) === enemyTeam.value;
+          const out = live && !!(state?.destroyed || state?.disarmed);
+          return (
+            <li key={si}>
+              <MapSymbol type={SITE_SYMBOL[site.cat] ?? "tank"} enemy={enemy} dead={out} size={20} />
+              <span>{siteName(site)}</span>
+              {live && state && state.total > 0 && <em class={out ? "dead" : state.alive < state.total ? "hit" : ""}>{out ? "out" : `${state.alive}/${state.total}`}</em>}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** Follows the pointer while it rests on something on the map: what is there, at a glance. */
 export function HoverCard() {
   const index = hovered.value, at = hoverAt.value, v = variant.value;
   const unitHover = hoveredUnit.value;
-  if (unitHover && at && v) return <UnitHoverCard siteIndex={unitHover.site} slot={unitHover.slot} at={at} v={v} />;
+  if (!at || !v) return null;
+  const building = hoveredBuilding.value;
+  if (building) return <BuildingHoverCard siteIndex={building.site} index={building.index} at={at} v={v} />;
+  if (unitHover) return <UnitHoverCard siteIndex={unitHover.site} slot={unitHover.slot} at={at} v={v} />;
+  const cluster = hoveredCluster.value;
+  if (cluster) return <ClusterHoverCard members={cluster} at={at} v={v} />;
+  const convoy = hoveredConvoy.value;
+  if (convoy !== null) return <ConvoyHoverCard id={convoy} at={at} v={v} />;
+
   if (index === null || !at || !v || !v.sites[index]) return null;
   const site = v.sites[index];
   const live = isLive.value;
@@ -382,6 +508,10 @@ export function HoverCard() {
   const enemy = (state?.owner ?? site.team) === enemyTeam.value;
   const here = state?.p ?? site.p;
   const groups = unitGroups(site, index);
+  const bit = eraIndex.value;
+  const buildingCount = new Map<string, number>();
+  for (const b of site.bld ?? []) if ((b.e >> bit) & 1) buildingCount.set(b.u, (buildingCount.get(b.u) ?? 0) + 1);
+  const buildings = [...buildingCount.entries()];
   const reach = Math.max(0, ...groups.map((g) => g.spec?.eng ?? g.spec?.ai_eng ?? g.spec?.gun ?? 0), ...site.units.map((u) => u.tr ?? 0));
   const player = isLive.value ? snapshot.value?.player : null;
   let back: number | null = null;
@@ -390,7 +520,7 @@ export function HoverCard() {
   }
   const maybe = live && (snapshot.value?.suspects ?? []).some((sus) => sus.units.some(([si]) => si === index));
   // keep the card inside the window
-  const width = 280, height = 96 + Math.ceil(Math.max(1, groups.length) / 2) * 92 + (back !== null ? 18 : 0) + (maybe ? 18 : 0);
+  const width = 280, height = 96 + Math.ceil(Math.max(1, groups.length) / 2) * 92 + Math.ceil(buildings.length / 2) * 92 + (back !== null ? 18 : 0) + (maybe ? 18 : 0);
   const left = at.x + 18 + width > window.innerWidth ? at.x - width - 18 : at.x + 18;
   const top = Math.max(8, Math.min(at.y - 20, window.innerHeight - height - 8));
   return (
@@ -424,7 +554,21 @@ export function HoverCard() {
           );
         })}
       </div>
-      {groups.length === 0 && <span class="hover-sub">No units here in this BR bracket.</span>}
+      {buildings.length > 0 && (
+        <div class="hover-grid">
+          {buildings.map(([id, count]) => {
+            const spec = core.value?.buildings?.[id];
+            return (
+              <div class={`tile ${live && state?.destroyed ? "dead" : ""}`} key={id}>
+                <BuildingPicture img={spec?.img} dead={live && !!state?.destroyed} />
+                <span class="tile-name">{spec?.n ?? id.replace(/^nt_/, "").replace(/_/g, " ")}</span>
+                <span class="tile-count">{count > 1 ? `× ${count} · ` : ""}{spec?.hp ? `${spec.hp.toLocaleString("en")} HP` : "building"}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {groups.length === 0 && buildings.length === 0 && <span class="hover-sub">No units here in this BR bracket.</span>}
     </div>
   );
 }

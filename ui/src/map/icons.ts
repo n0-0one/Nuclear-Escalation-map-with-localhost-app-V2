@@ -30,6 +30,11 @@ export const SITE_ICON: Record<string, string> = {
   coastal: "mlrs",
 };
 
+/** Map symbol for each depot building (fuel tanks, ammo store, tank garage). */
+export function buildingIcon(id: string): string {
+  return id.includes("fuel") ? "fuel_storage" : id.includes("ammo") ? "ammo_storage" : id.includes("tank") ? "tank_storage" : "pillbox";
+}
+
 const WT_NAME: Record<string, string> = {
   tank: "tracked", ifv: "light_tank", truck: "wheeled", apc: "light_tank",
   sam: "airdefence", spaa: "spaa", radar_station: "spaa",
@@ -93,10 +98,13 @@ export function iconBitmap(style: Exclude<IconStyle, "simple">, type: string, en
   const image = new Image();
   image.onload = () => {
     // Keep the symbol's own proportions inside a size x size box.
-    const scale = (size * dpr) / Math.max(image.naturalWidth || 1, image.naturalHeight || 1);
+    // An SVG without width and height reports 0 x 0: treat it as a size x size square,
+    // not as 1 x 1 (which blew it up to size² pixels).
+    const nw = image.naturalWidth || 0, nh = image.naturalHeight || 0;
+    const scale = (size * dpr) / (Math.max(nw, nh) || size);
     const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round((image.naturalWidth || size) * scale));
-    canvas.height = Math.max(1, Math.round((image.naturalHeight || size) * scale));
+    canvas.width = Math.max(1, Math.round((nw || size) * scale));
+    canvas.height = Math.max(1, Math.round((nh || size) * scale));
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingEnabled = style !== "wt"; // pixel-art symbols stay crisp
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);

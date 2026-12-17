@@ -35,7 +35,7 @@ Windows may show a "Windows protected your PC" notice because the installer is n
 
 - **Top left** - the battle: connection state, map, your team and BR bracket. The app works these out by itself. Click it to change any of them, or to read how it decided. If it says *check side*, pick your team there.
 - **Filter row** - click **SAM sites** (or any other group) to see only that. Click **All** to see everything again. Hold Ctrl while clicking to combine groups. **Enemy only** hides your own side.
-- **Map** - drag to move, scroll to zoom. The map stays quiet: names, losses, return timers, convoy sizes and roads appear when you **point at** a site or column. **Hover a site** to see its vehicles with pictures and how many are destroyed; click it for full details. **Zoom in** and every vehicle is drawn on its own: hover one for its picture, weapon, reach and status.
+- **Map** - drag to move, scroll to zoom. Zoomed out, sites that would overlap merge into one symbol with a count (point at it for the list, click to zoom in). The map stays quiet: names, losses, return timers and convoy roads appear when you **point at** a site or column. **Hover a site** to see its vehicles and buildings with pictures and how many are destroyed; click it for full details. **Hover a column** to see the vehicles it is made of. **Zoom in close** and every vehicle and depot building (fuel tanks, ammo store, tank garage, with their hit points) is drawn on its own, and the roads are redrawn sharp from the road network. The *Map picture* slider in the overlays menu sets how light and lively the map looks.
 - **Map symbols** - the layers button (top right) switches between NATO, USSR and War Thunder symbols, all taken from the game, or the app's own simple ones.
 - **Destroyed units** - a destroyed site gets a red cross, a damaged one a badge such as `2/3`. The *Air defence* tab lists everything that has been knocked out.
 - **Your marks** - your point of interest is drawn as a large cyan crosshair with its distance, and aiming points as numbered yellow rings, when the game reports them.
@@ -83,7 +83,7 @@ Gaijin can change or restrict that local page at any time. If they do, the app s
 ## Where the data comes from
 
 - **Read directly from the public [War Thunder datamine](https://github.com/gszabi99/War-Thunder-Datamine) by this project:** every unit position for all maps, both side layouts and all BR brackets, convoy links, battle ratings, unit names and kill-feed wording.
-- **From [Nuclear Thunder Interactive Map](https://github.com/majorlier/nuclear-thunder-interactive-map) by majorlier, which this project builds on:** weapon and radar ranges, mission rule constants, and terrain, roads and map pictures (those three exist only in the installed game, not in the datamine).
+- **From [Nuclear Thunder Interactive Map](https://github.com/majorlier/nuclear-thunder-interactive-map) by majorlier, which this project builds on:** weapon and radar ranges, mission rule constants, terrain, roads, map pictures and the pictures of depot buildings (these exist only in the installed game, not in the datamine). Building names and hit points are read from the datamine.
 - **How aiming points work:** Gaijin's official news posts.
 
 See [NOTICE.md](NOTICE.md) for full credits. This is a fan project and is not affiliated with Gaijin Entertainment.

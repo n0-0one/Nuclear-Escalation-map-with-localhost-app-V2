@@ -87,9 +87,9 @@ export function App() {
       <Sidebar />
       <HoverCard />
       <div class="readout material">
-        {position ? (
+        {position && (gridRef(position) || player) ? (
           <>
-            <b>{gridRef(position)}</b>
+            {gridRef(position) && <b>{gridRef(position)}</b>}
             {player && <span>{(Math.hypot(position[0] - player.p[0], position[1] - player.p[1]) / 1000).toFixed(1)} km from you</span>}
           </>
         ) : (

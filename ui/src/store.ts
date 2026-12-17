@@ -42,6 +42,8 @@ interface Prefs {
   follow: boolean;
   /** Terrain cover: follow the player's altitude, or use the fixed one. */
   coverLive: boolean; coverAlt: number; coverAgl: boolean;
+  /** How light and lively the map picture is, 0 (dim) to 1 (bright). */
+  mapLight: number;
   /** Version of these preferences, to move older saved ones to new defaults. */
   v: number;
 }
@@ -50,7 +52,7 @@ const defaults: Prefs = {
   // Names and convoy roads show on hover; the two layers keep them on all the time.
   layers: { cover: false, rings: true, radar: false, routes: false, grid: true, labels: false, aircraft: true },
   show: [], enemyOnly: false,
-  sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false, v: 2,
+  sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false, mapLight: 0.6, v: 2,
 };
 function readPrefs(): Prefs {
   try {
@@ -103,6 +105,12 @@ export const selected = signal<number | null>(null);
 export const hovered = signal<number | null>(null);
 /** A single vehicle under the pointer (at close zoom): site index and slot. */
 export const hoveredUnit = signal<{ site: number; slot: number } | null>(null);
+/** An enemy or friendly column under the pointer (convoy id). */
+export const hoveredConvoy = signal<number | null>(null);
+/** A depot building under the pointer (at close zoom): site index and building index. */
+export const hoveredBuilding = signal<{ site: number; index: number } | null>(null);
+/** Sites drawn as one symbol when zoomed out, while the pointer rests on them. */
+export const hoveredCluster = signal<number[] | null>(null);
 /** Where the pointer is while hovering a site, in window pixels. */
 export const hoverAt = signal<{ x: number; y: number } | null>(null);
 /** Ask the map to centre on a world position. */
@@ -131,7 +139,12 @@ export const crowds = computed<Crowd[]>(() => {
     if (o.convoys.length + (o.count > moving ? 1 : 0) < 2) continue;
     found.push({ p: o.p, r: o.r, count: o.count, site: o.site });
   }
-  return found.sort((a, b) => b.count - a.count);
+  // overlapping spots are one crowd: keep the biggest
+  const kept: Crowd[] = [];
+  for (const crowd of found.sort((a, b) => b.count - a.count)) {
+    if (kept.every((k) => Math.hypot(k.p[0] - crowd.p[0], k.p[1] - crowd.p[1]) > (k.r + crowd.r) * 1.1)) kept.push(crowd);
+  }
+  return kept;
 });
 
 /** What the map shows: the live battle when there is one, otherwise the user's pick. */

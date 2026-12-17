@@ -336,6 +336,10 @@ def pack_images(level: str, assets: dict, source: Path | None, out: Path, config
             image = image.convert("RGB")
             if max(image.size) > size:
                 image = image.resize((size, size), Image.LANCZOS)
+            # a light unsharp mask brings back the road and text edges the encoder softens
+            from PIL import ImageFilter
+
+            image = image.filter(ImageFilter.UnsharpMask(radius=1.2, percent=45, threshold=2))
             image.save(image_out, "WEBP", quality=config["image"]["quality"], method=6)
     if image_out.exists():
         result["image"] = image_out.name
@@ -357,35 +361,117 @@ def pack_images(level: str, assets: dict, source: Path | None, out: Path, config
     return result
 
 
-GENERIC_ART = {
-    # class -> filled polygons on a 360 x 200 canvas (drawn for this project)
-    "truck": [[(40, 150), (40, 80), (190, 80), (190, 150)], [(198, 150), (198, 100), (250, 100), (285, 125), (300, 125), (300, 150)]],
-    "tank": [[(40, 150), (60, 118), (300, 118), (320, 150)], [(110, 118), (125, 85), (215, 85), (232, 118)], [(215, 92), (335, 92), (335, 102), (215, 102)]],
-    "launcher": [[(40, 150), (40, 122), (300, 122), (300, 150)], [(70, 118), (60, 104), (270, 52), (280, 68)], [(250, 122), (250, 96), (296, 96), (296, 122)]],
-    "sam": [[(60, 150), (60, 128), (300, 128), (300, 150)], [(120, 124), (112, 108), (262, 46), (272, 62)], [(96, 128), (150, 96), (164, 106), (130, 128)]],
-    "radar": [[(60, 150), (60, 122), (300, 122), (300, 150)], [(172, 122), (172, 70), (188, 70), (188, 122)], [(100, 70), (260, 70), (236, 34), (124, 34)]],
-    "ship": [[(20, 128), (340, 128), (300, 164), (56, 164)], [(110, 128), (110, 98), (240, 98), (240, 128)], [(160, 98), (160, 56), (176, 56), (176, 98)], [(60, 128), (60, 112), (100, 112), (100, 128)]],
-    "carrier": [[(14, 124), (346, 124), (318, 164), (50, 164)], [(214, 124), (214, 82), (262, 82), (262, 124)], [(232, 82), (232, 54), (244, 54), (244, 82)]],
-}
-GENERIC_WHEELS = {"truck": [70, 110, 230, 275], "launcher": [70, 120, 220, 270], "sam": [90, 150, 210, 270], "radar": [90, 150, 210, 270]}
-
-
 def art_class(spec: dict) -> str:
     """Which stand-in drawing suits a unit that has no artwork."""
     icon, name = str(spec.get("on_radar_as") or "").lower(), str(spec.get("unit_class") or "").lower()
     if "carrier" in icon or "aircraftcarrier" in name:
         return "carrier"
-    if any(word in icon for word in ("ship", "destroyer", "frigate", "cruiser", "boat", "corvette")) or spec.get("unit_type") in ("typeDestroyer", "typeFrigate"):
-        return "ship"
+    if "frigate" in name or "frigate" in icon:
+        return "frigate"
+    if any(word in icon for word in ("ship", "destroyer", "cruiser", "boat", "corvette")) or "destroyer" in name or spec.get("unit_type") == "typeDestroyer":
+        return "destroyer"
+    if "fuel" in name and ("wheeled" in name or "truck" in name or "carrier" in name):
+        return "fuel_truck"
     if "wheeled" in icon or "carrier" in name or "truck" in name:
-        return "truck"
-    if "tbm" in icon or "mlrs" in icon:
+        return "ammo_truck"
+    if "coastal" in name:
+        return "coastal"
+    if "tbm" in icon or "tbm" in name or "iskander" in name:
+        return "tbm"
+    if "mlrs" in icon:
         return "launcher"
     if "radar" in icon:
         return "radar"
     if icon in ("sam", "airdefence", "spaa"):
         return "sam"
     return "tank"
+
+
+def draw_generic(kind: str):
+    """A plain two-tone side view of a unit class, drawn for this project (360 x 200)."""
+    from PIL import Image, ImageDraw
+
+    k = 2
+    image = Image.new("RGBA", (360 * k, 200 * k), (0, 0, 0, 0))
+    d = ImageDraw.Draw(image)
+    body, dark, glass = (184, 191, 199, 255), (118, 126, 135, 255), (92, 140, 176, 255)
+
+    def poly(points, fill=body):
+        d.polygon([(x * k, y * k) for x, y in points], fill=fill)
+
+    def box(x0, y0, x1, y1, fill=body, r=4):
+        d.rounded_rectangle([x0 * k, y0 * k, x1 * k, y1 * k], radius=r * k, fill=fill)
+
+    def wheels(xs, y=150, r=15):
+        for x in xs:
+            d.ellipse([(x - r) * k, (y - r) * k, (x + r) * k, (y + r) * k], fill=dark)
+            d.ellipse([(x - r * 0.45) * k, (y - r * 0.45) * k, (x + r * 0.45) * k, (y + r * 0.45) * k], fill=body)
+
+    def cab(x0, x1, top=86):
+        box(x0, top, x1, 142)
+        box(x0 + 8, top + 8, x1 - 10, top + 30, glass, 3)
+
+    if kind in ("destroyer", "frigate"):
+        long = kind == "destroyer"
+        poly([(10, 128), (350, 122), (322, 160), (44, 160)])
+        poly([(10, 128), (350, 122), (348, 128), (14, 134)], dark)
+        box(120, 92, 250 if long else 226, 124)
+        box(150, 64, 200, 94)
+        poly([(172, 64), (178, 22), (182, 22), (186, 64)], dark)
+        box(160, 70, 192, 80, glass, 2)
+        box(56, 108, 92, 124, dark)
+        poly([(70, 112), (30, 104), (30, 108), (70, 116)], dark)
+        if long:
+            box(262, 108, 318, 124, dark)
+        else:
+            box(232, 100, 300, 124)
+        box(98, 116, 114, 124, dark, 2)
+    elif kind == "carrier":
+        poly([(8, 120), (352, 112), (326, 162), (48, 162)])
+        poly([(8, 120), (352, 112), (352, 120), (8, 128)], dark)
+        box(220, 70, 262, 114)
+        poly([(238, 70), (242, 34), (246, 34), (250, 70)], dark)
+        box(226, 78, 256, 88, glass, 2)
+    elif kind in ("fuel_truck", "ammo_truck", "coastal", "tbm", "launcher"):
+        box(30, 128, 330, 142, dark, 3)
+        cab(250, 326)
+        if kind == "fuel_truck":
+            box(36, 84, 240, 132, body, 24)
+            box(36, 100, 240, 106, dark, 2)
+        elif kind == "ammo_truck":
+            box(36, 88, 240, 132)
+            d.chord([36 * k, 60 * k, 240 * k, 116 * k], 180, 360, fill=body)
+            for x in (80, 130, 180):
+                box(x, 80, x + 4, 132, dark, 1)
+        elif kind == "coastal":
+            poly([(44, 124), (230, 76), (236, 92), (50, 138)])
+            poly([(44, 108), (230, 60), (236, 76), (50, 122)], dark)
+        elif kind == "tbm":
+            poly([(30, 112), (232, 104), (248, 110), (232, 116), (30, 122)])
+            poly([(14, 117), (30, 110), (30, 124)], dark)
+            box(40, 122, 230, 128, dark, 2)
+        else:
+            poly([(50, 122), (60, 104), (240, 60), (248, 76)], body)
+            for i in range(4):
+                poly([(62, 106 - i * 6), (238, 62 - i * 6), (240, 66 - i * 6), (64, 110 - i * 6)], dark)
+        wheels([70, 116, 210, 270, 306] if kind == "tbm" else [70, 116, 214, 288])
+    elif kind in ("radar", "sam"):
+        box(40, 120, 320, 140)
+        wheels([80, 130, 230, 280])
+        if kind == "radar":
+            box(172, 70, 188, 122, dark, 2)
+            poly([(100, 72), (260, 72), (236, 30), (124, 30)])
+        else:
+            poly([(120, 120), (112, 106), (262, 44), (272, 60)])
+            poly([(120, 108), (112, 94), (262, 32), (268, 44)], dark)
+    else:  # tank
+        box(36, 132, 324, 166, dark, 14)
+        for x in range(62, 320, 34):
+            d.ellipse([(x - 13) * k, 136 * k, (x + 13) * k, 162 * k], fill=body)
+        poly([(40, 132), (62, 110), (300, 110), (322, 132)])
+        poly([(112, 110), (128, 80), (214, 80), (232, 110)])
+        box(214, 88, 342, 98, body, 3)
+    return image.resize((360, 200), Image.LANCZOS)
 
 
 def pack_unit_art(units: dict[str, dict], specs: dict, source: Path | None, dm: Datamine, out: Path) -> None:
@@ -438,19 +524,28 @@ def pack_unit_art(units: dict[str, dict], specs: dict, source: Path | None, dm: 
         kind = art_class(specs.get(unit_id, {"unit_class": unit_id}))
         generic = out / f"_{kind}.webp"
         if not generic.exists():
-            scale = 2
-            image = Image.new("RGBA", (360 * scale, 200 * scale), (0, 0, 0, 0))
-            draw = ImageDraw.Draw(image)
-            fill = (176, 184, 192, 255)
-            for polygon in GENERIC_ART[kind]:
-                draw.polygon([(x * scale, y * scale) for x, y in polygon], fill=fill)
-            for x in GENERIC_WHEELS.get(kind, []):
-                draw.ellipse([(x - 15) * scale, 138 * scale, (x + 15) * scale, 168 * scale], fill=fill)
-            if kind == "tank":
-                draw.rounded_rectangle([40 * scale, 146 * scale, 320 * scale, 170 * scale], radius=12 * scale, fill=fill)
-            image.resize((360, 200), Image.LANCZOS).save(generic, "WEBP", quality=80, method=6)
+            draw_generic(kind).save(generic, "WEBP", quality=85, method=6)
         unit["img"] = f"_{kind}"
         unit["img_generic"] = True
+
+
+def pack_building_art(buildings: dict[str, dict], source: Path | None, out: Path) -> dict[str, dict]:
+    """Depot buildings with their picture: ``{id: {n, hp, img}}``."""
+    from PIL import Image
+
+    folder = source / "images" / "portraits" if source else None
+    packed = {}
+    for building, spec in buildings.items():
+        model = spec["model"]
+        target = out / f"{model}.webp"
+        portrait = folder / f"{model}.png" if folder else None
+        if not target.exists() and portrait and portrait.exists():
+            with Image.open(portrait) as image:
+                image = image.convert("RGBA")
+                image.thumbnail((360, 360), Image.LANCZOS)
+                image.save(target, "WEBP", quality=80, method=6)
+        packed[building] = {"n": spec["n"], "hp": spec["hp"], **({"img": model} if target.exists() else {})}
+    return packed
 
 
 # ---------------------------------------------------------------------- main
@@ -611,6 +706,14 @@ def main() -> int:
         for unit_id in sorted(unit_ids)
     }
     pack_unit_art(units, specs, args.assets, dm, out / "units")
+    building_ids = {
+        placement["u"]
+        for level in levels_index
+        for variant in load(out / level["file"])["variants"]
+        for site in variant["sites"]
+        for placement in site.get("bld", [])
+    }
+    buildings = pack_building_art(extras.building_specs(dm, building_ids), args.assets, out / "units")
     roles: dict[str, str] = {}
     for level in levels_index:
         for variant in load(out / level["file"])["variants"]:
@@ -631,6 +734,7 @@ def main() -> int:
         "game_version": dm.game_version(),
         "eras": eras,
         "units": units,
+        "buildings": buildings,
         # Read by app version 2.0; newer versions use each unit's "img".
         "unit_art": sorted({unit["img"] for unit in units.values() if not unit.get("img_generic")}),
         "convoys": {
