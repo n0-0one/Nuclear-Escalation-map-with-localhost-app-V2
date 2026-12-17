@@ -72,6 +72,8 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
     let baseDirty = true, liveDirty = true, frame = 0;
     /** Sites merged into one symbol at the last paint: anchor site, its members and where it was drawn. */
     let clusters: { si: number; members: number[]; x: number; y: number }[] = [];
+    /** Where each vehicle was drawn at close zoom ("site:slot" -> screen point); stacked ones are spread out. */
+    let unitSpots = new Map<string, [number, number]>();
 
     const sx = (wx: number) => (wx - cam.x) * cam.ppm + width / 2;
     const sy = (wz: number) => (cam.z - wz) * cam.ppm + height / 2;
@@ -464,7 +466,9 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       if (!detail) {
         const weight = (si: number) => {
           const site = v.sites[si], state = states.get(si)!;
-          return (isMinor(site.cat) ? 0 : 1000) + (si === selected.value ? 500 : 0) + (state.owner === enemy ? 100 : 0) + state.total;
+          // a coastal battery is shown by a launcher, not by its air-defence escort
+          const escort = site.cat === "coastal" && /_aa$/.test(site.id) ? -50 : 0;
+          return (isMinor(site.cat) ? 0 : 1000) + (si === selected.value ? 500 : 0) + (state.owner === enemy ? 100 : 0) + state.total + escort;
         };
         const drawable = order.filter((si) => {
           const site = v.sites[si], state = states.get(si);
@@ -486,6 +490,32 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
         for (const cl of clusters) merged.set(cl.si, cl.members);
       }
       const clusterHover = hoveredCluster.value;
+      // Close up, vehicles that share one spot (a coastal battery waits at its
+      // spawn point as a group) are spread into a row so each can be seen and hovered.
+      unitSpots = new Map();
+      if (detail) {
+        const stacks = new Map<string, { id: string; last: boolean }[]>();
+        for (const si of order) {
+          const site = v.sites[si], state = states.get(si);
+          if (site.cat === "radar_pad" || !siteShown(site, si) || !state) continue;
+          site.units.forEach((u, slot) => {
+            if (!((u.e >> bit) & 1)) return;
+            const at = state.ship ? state.p : u.p;
+            const id = `${si}:${slot}`;
+            unitSpots.set(id, [sx(at[0]), sy(at[1])]);
+            const key = `${Math.round(at[0] / 4)}:${Math.round(at[1] / 4)}`;
+            (stacks.get(key) ?? stacks.set(key, []).get(key)!).push({ id, last: /_aa$/.test(site.id) || c.units[u.u]?.it === "spaa" });
+          });
+        }
+        for (const group of stacks.values()) {
+          if (group.length < 2) continue;
+          group.sort((a, b) => Number(a.last) - Number(b.last));
+          group.forEach(({ id }, k) => {
+            const [x, y] = unitSpots.get(id)!;
+            unitSpots.set(id, [x + (k - (group.length - 1) / 2) * 26, y + 8]);
+          });
+        }
+      }
       for (const si of order) {
         const site = v.sites[si];
         if (site.cat === "radar_pad" || !siteShown(site, si) || hidden.has(si)) continue;
@@ -523,8 +553,7 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           // every vehicle of the site at its mission position
           site.units.forEach((u, slot) => {
             if (!((u.e >> bit) & 1)) return;
-            const at = state.ship ? state.p : u.p;
-            const ux = sx(at[0]), uy = sy(at[1]);
+            const [ux, uy] = unitSpots.get(`${si}:${slot}`) ?? [sx(u.p[0]), sy(u.p[1])];
             const unit = state.units.get(slot);
             const dead = unit?.[0] === "destroyed";
             const isHover = hoverUnit?.site === si && hoverUnit.slot === slot;
@@ -790,19 +819,16 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       if (!v || cam.ppm <= DETAIL_PPM) return null;
       const bit = eraIndex.value;
       let best: { site: number; slot: number } | null = null, bestD = 13;
-      v.sites.forEach((site: Site, si) => {
-        if (site.cat === "radar_pad" || !siteShown(site)) return;
-        const live = siteStates.value.get(si);
-        site.units.forEach((u, slot) => {
-          if (!((u.e >> bit) & 1)) return;
-          const at = live?.ship ? live.p : u.p;
-          const d = Math.hypot(sx(at[0]) - px, sy(at[1]) - py);
-          if (d < bestD) {
-            bestD = d;
-            best = { site: si, slot };
-          }
-        });
-      });
+      // the spots the last paint drew the vehicles at (stacked ones spread out)
+      for (const [id, [x, y]] of unitSpots) {
+        const d = Math.hypot(x - px, y - py);
+        if (d < bestD) {
+          const [si, slot] = id.split(":").map(Number);
+          if (!((v.sites[si]?.units[slot]?.e ?? 0) >> bit & 1)) continue;
+          bestD = d;
+          best = { site: si, slot };
+        }
+      }
       return best;
     };
     /** A depot building under the pointer; only at close zoom. */

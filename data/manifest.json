@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "game_version": "2.63.0.15",
+ "game_version": "2.63.0.17",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "c49933cfba27eccb129eb33be55543c4c1936a39"
+  "commit": "213c24523556f20eee2fccfbdf46493ce58800a8"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -32,8 +32,8 @@
  ],
  "files": {
   "core.json": {
-   "sha256": "0639252431da61d9f85834891099a39ae98bb44a509b83ce522b29bc08ece491",
-   "bytes": 261927
+   "sha256": "8e04dddb54768a62caff51c27d957ca93879a37d6e285f7890f9ee74143e5a33",
+   "bytes": 261948
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -163,10 +163,6 @@
    "sha256": "83f766cefadb6998130450ceecd57f4f117a58ef7acac17e2be79072cfecd2cb",
    "bytes": 2922
   },
-  "units/_coastal.webp": {
-   "sha256": "4db70bf001cbd0211f8ea809aa6f6d697aab53ba6f0fcea1309a400d65cc21d6",
-   "bytes": 5276
-  },
   "units/_destroyer.webp": {
    "sha256": "a2dd84ea8a70c1424ea3aca7b779f7e689f62f827d391692f86d6a77138707f1",
    "bytes": 3982
@@ -202,6 +198,10 @@
   "units/assembly_area_ammo_storage_a.webp": {
    "sha256": "153cddb518fe2a9d09bf4a4293eb81055a955ff2dd1d6d71a4dc105a6436de2c",
    "bytes": 8126
+  },
+  "units/bal.webp": {
+   "sha256": "eeb6e86261144cb709d9060ff60beef35eda7a56e4a8779bab2be91decf1745b",
+   "bytes": 7318
   },
   "units/bmp_1.webp": {
    "sha256": "ccdbf2af1ed1c262cb4f599a8cfa897158dcc92c425cdc98c853f07e4c06b7a8",
@@ -274,6 +274,10 @@
   "units/germ_flarakrad.webp": {
    "sha256": "2875c80cc69ccadc5492149032e166bf777c84e853660da30e28b7b0e44b67f5",
    "bytes": 1748
+  },
+  "units/hcds_harpoon.webp": {
+   "sha256": "ad6126b82cb5022bf5c8e537e56c2e7a6b10cd45b9740149030d67bd30bc1645",
+   "bytes": 8768
   },
   "units/hq_11.webp": {
    "sha256": "297d27f7c858dc767d97c58e8f652288373fe6a9930662c5766e60397aae454f",
@@ -358,6 +362,10 @@
   "units/rszo_smerch.webp": {
    "sha256": "b560f68a49e1e717d26e3e12e279dcc910b30086427dc4b8364be16f5b205178",
    "bytes": 8270
+  },
+  "units/rubezh.webp": {
+   "sha256": "dac8f05ba1c1ac5225ceadde5e6a4cb51d7b7eac225da3ae0ae161476b58dbaa",
+   "bytes": 7234
   },
   "units/s300ps_5n64s.webp": {
    "sha256": "a70c2df0de26d3261824188c54e803f00264045688a6a22988979ca26622de09",
@@ -810,5 +818,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-17T12:41:45Z"
+ "generated": "2026-12-17T17:34:55Z"
 }

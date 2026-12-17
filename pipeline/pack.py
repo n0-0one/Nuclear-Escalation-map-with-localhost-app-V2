@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract  # noqa: E402
 import extras  # noqa: E402
 from datamine import Datamine, REPOSITORY  # noqa: E402
+from drawings import DRAWINGS  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = 1
@@ -505,6 +506,13 @@ def pack_unit_art(units: dict[str, dict], specs: dict, source: Path | None, dm: 
             unit["slot"] = f"slot_{slot_key}"
         stem = model or base
         target = out / f"{stem}.webp"
+        if stem in DRAWINGS:
+            # no picture anywhere: an illustration drawn for this project
+            if not target.exists():
+                DRAWINGS[stem]().save(target, "WEBP", quality=88, method=6)
+            unit["img"] = stem
+            unit["img_drawn"] = True
+            continue
         if not target.exists():
             portrait = portraits.get(model) or portraits.get(base)
             icon = next((icons[key] for key in (base, base.removesuffix("_ai"), model) if key in icons), None)
