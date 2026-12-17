@@ -71,7 +71,8 @@ jobs:
           fi
           # The feed installed apps read: just the data folder, one commit.
           git checkout --orphan feed
-          git rm -r --cached . > /dev/null
+          # -f: the test step may have touched Cargo.lock; this only unstages, nothing is deleted.
+          git rm -r -q -f --cached .
           git add data
           git commit -m "Map data for game version ${version}" > /dev/null
           git push --force origin feed:data-feed
