@@ -1,39 +1,19 @@
 {
  "schema": 1,
- "game_version": "2.63.0.21",
+ "game_version": "2.63.0.26",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "70c61a0d7e37b21c754286bf3093f2b585a5e923"
+  "commit": "54a48d77a52fca451b45a973c86d3944df53e996"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
-  "commit": "dfc3ffc730d138c4dc2b45629c67510a249401ab"
+  "commit": "5885434e05f6c02733f9d9dda915f12b88b972f8"
  },
- "pending_game_changes": [
-  "aces.vromfs.bin_u/templates/nuclear_escalation/airfields.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/common.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/factory_air_defence_presets.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/factory_equip.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/factory_tank.blkx",
-  "game.vromfs.bin_u/game/es/nuclear_escalation.das",
-  "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_archipelago_mirror_nuclear_escalation_tdm.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_archipelago_nuclear_escalation_tdm.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_mirror_nuclear_escalation_tdm.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_kamchatka_nuclear_escalation_tdm.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_south_eastern_city_mirror_nuclear_escalation_tdm.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/cta/planes/nuclear_escalation/air_south_eastern_city_nuclear_escalation_tdm.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/air_templates/nuclear_escalation_template.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/units_sets/nuclear_escalation_ground_sets/nuclear_escalation_mlrs.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/units_sets/nuclear_escalation_ground_sets/nuclear_escalation_tbm_1970.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/units_sets/nuclear_escalation_ground_sets/nuclear_escalation_tbm_2000.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/units_sets/nuclear_escalation_ship_sets/nuclear_escalation_ships_1970.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/units_sets/nuclear_escalation_ship_sets/nuclear_escalation_ships_1980.blkx",
-  "mis.vromfs.bin_u/gamedata/missions/templates/units_sets/nuclear_escalation_ship_sets/nuclear_escalation_ships_2000.blkx"
- ],
+ "pending_game_changes": [],
  "files": {
   "core.json": {
-   "sha256": "fe22abce156659878feb2259d791b217fcefbfcd2c5372ce38674de790a62db0",
-   "bytes": 261948
+   "sha256": "e77eb35ee39371f39350ba2c7156973ac69baf87a06cf93cc52298221cb1bab3",
+   "bytes": 261904
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -818,5 +798,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-18T10:48:10Z"
+ "generated": "2026-12-19T10:18:32Z"
 }
