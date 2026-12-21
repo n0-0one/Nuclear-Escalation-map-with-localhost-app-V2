@@ -1,18 +1,23 @@
 {
  "schema": 1,
- "game_version": "2.63.0.26",
+ "game_version": "2.63.0.27",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "54a48d77a52fca451b45a973c86d3944df53e996"
+  "commit": "80b23b5b8f048f44cbc9efb9424bfb6fc06fe9a6"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
   "commit": "5885434e05f6c02733f9d9dda915f12b88b972f8"
  },
- "pending_game_changes": [],
+ "pending_game_changes": [
+  "aces.vromfs.bin_u/templates/nuclear_escalation/airfields.blkx",
+  "aces.vromfs.bin_u/templates/nuclear_escalation/common.blkx",
+  "aces.vromfs.bin_u/templates/nuclear_escalation/factory_tank.blkx",
+  "game.vromfs.bin_u/game/es/nuclear_escalation.das"
+ ],
  "files": {
   "core.json": {
-   "sha256": "e77eb35ee39371f39350ba2c7156973ac69baf87a06cf93cc52298221cb1bab3",
+   "sha256": "c1a614d67aff81740682391cf362ec158d301be195996f635dbf885339f947d0",
    "bytes": 261904
   },
   "icons.json": {
@@ -671,7 +676,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/airfields.blkx",
-   "sha": "478554586a5279e2f233e1771abc3823bee659ef"
+   "sha": "d9d197bc8e49b8f4ca0e26d22cfe1927075105eb"
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/awacs.blkx",
@@ -683,7 +688,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/common.blkx",
-   "sha": "5d5a0f8718b502e73d75d7ec843b18b0af894277"
+   "sha": "990325d3d663f77a27145a5d8e00113eb4dd13a7"
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/factory_air_defence_presets.blkx",
@@ -695,7 +700,7 @@
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/factory_tank.blkx",
-   "sha": "ffd720e8a1fbd2b4b67e67f06e8c488e8085ecc3"
+   "sha": "a91cf2bd13921d36beaebb0d4de83099111e6a64"
   },
   {
    "path": "aces.vromfs.bin_u/templates/nuclear_escalation/sam_sites.blkx",
@@ -798,5 +803,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-19T10:18:32Z"
+ "generated": "2026-12-21T12:20:15Z"
 }
