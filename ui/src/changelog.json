@@ -13,7 +13,7 @@
       ] },
       { "title": "Recognising destroyed targets", "items": [
         "Depot buildings (fuel tanks, ammo store, tank garage) are now tracked like any other target: from the kill feed in every game language and from the game's map.",
-        "Joining a running battle: targets destroyed before you joined are now recognised, because a unit that should be on the map and is not must be gone.",
+        "Joining a running battle: many of the targets destroyed before you joined are now recognised, because a unit that should be on the map and is not must be gone.",
         "One big explosion writes many lines in the kill feed at once. The app now uses that to work out where it happened.",
         "The killer's aircraft in the kill feed now tells whose depot was destroyed.",
         "A destroyed depot shows when it will be repaired. Its air defence comes back at that moment, not on a timer of its own as shown before.",
@@ -23,7 +23,7 @@
         "Single vehicles and buildings appear at about twice the distance as before when zooming in, and their symbols no longer cover each other.",
         "Aiming points are drawn like the point of interest: in yellow, numbered, with the distance. They are also on the mini map.",
         "Roads stay sharp when zoomed in, in the exact colour of the game's map.",
-        "Pictures for every vehicle and ship in the event.",
+        "Pictures for every vehicle and ship in the event. Where the game has none, a photograph of the real one is shown with its author.",
         "Added this changelog. It opens once after an update and is always in Settings."
       ] },
       { "title": "Updates", "items": [
@@ -31,6 +31,10 @@
         "New map data can be applied with a Restart now button."
       ] },
       { "title": "Fixes", "items": [
+        "Fixed ships being drawn twice after zooming in, and their distance being measured to where they started.",
+        "Fixed the alerts covering the side panel in smaller windows.",
+        "Fixed coastal missile launchers showing a reach of 2 km.",
+        "Trucks and the Gepard 1A2 show their real names instead of file names.",
         "Fixed the ground area of a depot being drawn as a pill shape.",
         "Fixed runways being drawn longer than they are after zooming in.",
         "Fixed depot buildings on the map being mistaken for vehicles, which could lead to the wrong BR bracket (1970 Early and 1970 Mid)."

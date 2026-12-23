@@ -31,8 +31,8 @@
  "pending_game_changes": [],
  "files": {
   "core.json": {
-   "sha256": "40243e5988de7be02d2117f10d830cbf1849cec5700a622ef15485b10e4c25be",
-   "bytes": 265172
+   "sha256": "b65a35db60c47dc41c9ec90a80b8b4b63d88dd0949ef5fd0bb39151039d582a4",
+   "bytes": 266152
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -99,8 +99,8 @@
    "bytes": 328777
   },
   "levels/northern_islands.lines.json": {
-   "sha256": "85aae7a34b58e4aee58466df5b5eac19d2dbcf8563efdbc157845d0bb24e6aa0",
-   "bytes": 169942
+   "sha256": "3542a4002a858a0d6bb138bcb293039f878beac3617d40565ca546eb8be191c2",
+   "bytes": 175856
   },
   "levels/northern_islands.roads.json": {
    "sha256": "5f5f1ebfcd1be87b6b541164438860a8e3aac9e2c19e9e2ed4dba6ee54793a59",
@@ -123,8 +123,8 @@
    "bytes": 277473
   },
   "levels/south_eastern_city.lines.json": {
-   "sha256": "51e40e1d929b13f2bbd365ec2c17af8a5b1892c10838bd6951894b13a7309eca",
-   "bytes": 82115
+   "sha256": "201792a398b8eff85ddaf0b6d4a02bb031f0f1d6fe737f8046f7d0ca13362b01",
+   "bytes": 82139
   },
   "levels/south_eastern_city.roads.json": {
    "sha256": "a2884e582c37bd32e7ae5c85246a10569717411fb190d3a1ba69de8a193cea69",
@@ -170,30 +170,6 @@
    "sha256": "21f4a7481815648efccbcab9093f702cbdd7dcdba5116875d7f80f3d53a7bd41",
    "bytes": 8864
   },
-  "units/_ammo_truck.webp": {
-   "sha256": "a8fd7a1cdaba51cc9748f2cbe04932bf38cd85ab12eb4226cacce674cbe36977",
-   "bytes": 4392
-  },
-  "units/_carrier.webp": {
-   "sha256": "83f766cefadb6998130450ceecd57f4f117a58ef7acac17e2be79072cfecd2cb",
-   "bytes": 2922
-  },
-  "units/_destroyer.webp": {
-   "sha256": "a2dd84ea8a70c1424ea3aca7b779f7e689f62f827d391692f86d6a77138707f1",
-   "bytes": 3982
-  },
-  "units/_frigate.webp": {
-   "sha256": "515d333ea6f03e917b54c5c07ccb93b23c87817e2d8f45d29aea1de472d89336",
-   "bytes": 3954
-  },
-  "units/_fuel_truck.webp": {
-   "sha256": "641cf14bb7caddf4daaecfc29344c383fdb7eef158478ba157f572dcc694c2cf",
-   "bytes": 3922
-  },
-  "units/_tbm.webp": {
-   "sha256": "7d5430977c08cdd686a993fa91ede522339d2e5551ce8652c6ea042eee247af2",
-   "bytes": 4770
-  },
   "units/aircraftcarrier_admiral_kuznetsov.webp": {
    "sha256": "51366993100f59e44fa96df40b0d26b7acd70e4a7de334c82f066afb50292bb6",
    "bytes": 7822
@@ -213,10 +189,6 @@
   "units/assembly_area_ammo_storage_a.webp": {
    "sha256": "153cddb518fe2a9d09bf4a4293eb81055a955ff2dd1d6d71a4dc105a6436de2c",
    "bytes": 8126
-  },
-  "units/bal.webp": {
-   "sha256": "eeb6e86261144cb709d9060ff60beef35eda7a56e4a8779bab2be91decf1745b",
-   "bytes": 7318
   },
   "units/bmp_1.webp": {
    "sha256": "ccdbf2af1ed1c262cb4f599a8cfa897158dcc92c425cdc98c853f07e4c06b7a8",
@@ -289,10 +261,6 @@
   "units/germ_flarakrad.webp": {
    "sha256": "2875c80cc69ccadc5492149032e166bf777c84e853660da30e28b7b0e44b67f5",
    "bytes": 1748
-  },
-  "units/hcds_harpoon.webp": {
-   "sha256": "ad6126b82cb5022bf5c8e537e56c2e7a6b10cd45b9740149030d67bd30bc1645",
-   "bytes": 8768
   },
   "units/hq_11.webp": {
    "sha256": "297d27f7c858dc767d97c58e8f652288373fe6a9930662c5766e60397aae454f",
@@ -370,6 +338,82 @@
    "sha256": "b5ad81d137d8635f54fcdfe7589e0f97f376a983338e683a286a3701dce4e4a8",
    "bytes": 10992
   },
+  "units/photo_bal.webp": {
+   "sha256": "b92650053d50c37ea7893c9a7a623ded06fd859b08fbe810c6e5134121f2b358",
+   "bytes": 24142
+  },
+  "units/photo_ford.webp": {
+   "sha256": "98ee9597be1296f8c9f9c55b184927fc673ecd3f048a0e1559e589f14b4a687a",
+   "bytes": 16804
+  },
+  "units/photo_fujian.webp": {
+   "sha256": "ebf1ac4ec8d94d8b9abe7fe026ec2eed808edea06bb465ef5ba0b2481c7d1245",
+   "bytes": 15876
+  },
+  "units/photo_halsey.webp": {
+   "sha256": "ae8f440172ccadca3230307ced36083ec40fa2d455dfc19b483e667678f8047c",
+   "bytes": 17554
+  },
+  "units/photo_harpoon.webp": {
+   "sha256": "bfdd39e88ae4ba0850ed187980a3b6fc4350a0ca110b9c49b4f67c933f442b87",
+   "bytes": 19670
+  },
+  "units/photo_iskander.webp": {
+   "sha256": "5ac2abf6f8b36b7e0eda7d8961989734a5b638a0cfeefd67f1be142048b8fd33",
+   "bytes": 24332
+  },
+  "units/photo_kamaz43101.webp": {
+   "sha256": "0d2eaf004e5e56a1974bcaac9f9235fa03ee5a6bceba93c547a22efb902335e0",
+   "bytes": 24376
+  },
+  "units/photo_kamaz_fuel.webp": {
+   "sha256": "6fd320ee10eeac08dd65904b24ec83804b2eae23598fbedd907ac484d717745c",
+   "bytes": 22530
+  },
+  "units/photo_m35.webp": {
+   "sha256": "1b1d0538af6d8042504a519755b3e1f36d3f5db980dadecaf33c2718a2bb142a",
+   "bytes": 30182
+  },
+  "units/photo_m49.webp": {
+   "sha256": "ca924b5885287049afba13ef1116a028f68b8638034ddf6eb369417cdb7423a9",
+   "bytes": 16070
+  },
+  "units/photo_m923.webp": {
+   "sha256": "59141e2ef5c696759665f08bbb62b4a7c42587371cf01ea1b923a584334471bc",
+   "bytes": 23244
+  },
+  "units/photo_m978.webp": {
+   "sha256": "c9c9614ed6f784ae4789de9d1bdc6d5f7b4ad027513ffdc40e1e6f1ad3acb08b",
+   "bytes": 10522
+  },
+  "units/photo_nimitz.webp": {
+   "sha256": "08770eea9d271c2b96d5fb51644b52b4555dc5fada26f63b80440cf271e95b14",
+   "bytes": 30622
+  },
+  "units/photo_perry.webp": {
+   "sha256": "459295db9c23261b280fdc4b7b2e300775c7cc14ba8e4f07c3b91e4ff63eec40",
+   "bytes": 32702
+  },
+  "units/photo_rubezh.webp": {
+   "sha256": "9525a1a4df780979f8e82de98c439433f180bc99687568285a4fce6927baa063",
+   "bytes": 21600
+  },
+  "units/photo_type052d.webp": {
+   "sha256": "b7dd8865fd9b08fcac3e2a2b53309fb0b7a29f5243dadde61ea9c06d45a64604",
+   "bytes": 11444
+  },
+  "units/photo_type054a.webp": {
+   "sha256": "d496b2d44def3f5c6acb9fd311f873215fa282ffb051ae5788a1c425d38155b6",
+   "bytes": 13230
+  },
+  "units/photo_zil131.webp": {
+   "sha256": "8d89830cb88d9a274ac21d72b0aae916c3b514e32518a9b63e9ed1a838e35283",
+   "bytes": 30396
+  },
+  "units/photo_zil131_fuel.webp": {
+   "sha256": "f7b2ff9ffd51701cf50177030d99e15e5dede041d8a15b1899d43c263bbe3a7e",
+   "bytes": 26366
+  },
   "units/pzh_2000_germ.webp": {
    "sha256": "a61466271595fa0e0ba9a6949d96554a8a5a8c0cc9dbdd6d441297e3cb1c5b0a",
    "bytes": 10452
@@ -377,10 +421,6 @@
   "units/rszo_smerch.webp": {
    "sha256": "b560f68a49e1e717d26e3e12e279dcc910b30086427dc4b8364be16f5b205178",
    "bytes": 8270
-  },
-  "units/rubezh.webp": {
-   "sha256": "dac8f05ba1c1ac5225ceadde5e6a4cb51d7b7eac225da3ae0ae161476b58dbaa",
-   "bytes": 7234
   },
   "units/s300ps_5n64s.webp": {
    "sha256": "a70c2df0de26d3261824188c54e803f00264045688a6a22988979ca26622de09",
@@ -833,5 +873,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-23T11:55:03Z"
+ "generated": "2026-12-23T12:11:19Z"
 }

@@ -1,0 +1,120 @@
+{
+ "ussr_ai_coastal_asm_3k60_bal": {
+  "file": "bal",
+  "author": "Pliskin",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:BAL-E003.jpg"
+ },
+ "ussr_ai_coastal_asm_4k51_rubezh": {
+  "file": "rubezh",
+  "author": "Vitaly V. Kuzmin",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:3S51_TELAR_of_4K51_Rubezh_coastal_missile_system_at_Park_Patriot_01.jpg"
+ },
+ "us_ai_coastal_asm_hcds_harpoon": {
+  "file": "harpoon",
+  "author": "Marinens Biblioteks Arkiv",
+  "licence": "attribution",
+  "source": "https://commons.wikimedia.org/wiki/File:RDN_mobile_misbat.jpg"
+ },
+ "ussr_ai_tbm_9k720_m_iskander": {
+  "file": "iskander",
+  "author": "Boevaya mashina",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:9P78-1_TEL_Iskander-M.JPG"
+ },
+ "cn_aircraftcarrier_fujian_ai": {
+  "file": "fujian",
+  "author": "Japan Ministry of Defense, Joint Staff",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:PLAN_CV-18_Fujian_20250911.jpg"
+ },
+ "cn_destroyer_type052d": {
+  "file": "type052d",
+  "author": "Japan Ministry of Defense, Joint Staff",
+  "licence": "CC BY 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:PLANS_Kunming_(DDG-172)_20211018.jpg"
+ },
+ "cn_frigate_type054a": {
+  "file": "type054a",
+  "author": "U.S. Navy",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:PLANS_Yiyang_(FFG-548)_20151103_2.JPG"
+ },
+ "us_aircraftcarrier_gerald_ford_ai": {
+  "file": "ford",
+  "author": "U.S. Navy, MC2 Jackson Adkins",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:USS_Gerald_R._Ford_(CVN-78)_underway_in_the_Atlantic_Ocean_on_9_October_2022_(221009-N-TL968-1248).JPG"
+ },
+ "us_aircraftcarrier_nimitz_ai": {
+  "file": "nimitz",
+  "author": "United States Navy",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:USS_Nimitz_(CVN-68).jpg"
+ },
+ "us_destroyer_halsey": {
+  "file": "halsey",
+  "author": "U.S. Navy, MC3 James R. Evans",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:USS_Halsey_DDG97.jpg"
+ },
+ "us_frigate_oliver_hazard_perry": {
+  "file": "perry",
+  "author": "U.S. Navy, PHC Francavillo",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:USS_Oliver_Hazard_Perry_FFG-7.jpg"
+ },
+ "us_m35a2_awning_ammo_carrier": {
+  "file": "m35",
+  "author": "Guy.cooper",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:M35A2_with_winch.jpg"
+ },
+ "us_m939_awning_ammo_carrier": {
+  "file": "m923",
+  "author": "U.S. Air Force",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:M923_(cropped).jpg",
+  "shows": "M923"
+ },
+ "us_m978_fuel_carrier": {
+  "file": "m978",
+  "author": "U.S. National Guard, Tech. Sgt. Wolfram M. Stumpf",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:HEMTT_M978A4_Colorado_National_Guard.jpg"
+ },
+ "ussr_zil_131_fuel_carrier": {
+  "file": "zil131_fuel",
+  "author": "U.S. DoD, Don S. Montgomery",
+  "licence": "public domain",
+  "source": "https://commons.wikimedia.org/wiki/File:ZIL-131_fuel_truck.JPEG"
+ },
+ "ussr_zil_131_awning_ammo_carrier": {
+  "file": "zil131",
+  "author": "Alf van Beem",
+  "licence": "CC0",
+  "source": "https://commons.wikimedia.org/wiki/File:ZiL_131_picture1.JPG"
+ },
+ "ussr_kamaz_4310_awning_ammo_carrier": {
+  "file": "kamaz43101",
+  "author": "Milhouse35",
+  "licence": "CC BY-SA 3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:КамАЗ-43101.JPG",
+  "shows": "KamAZ-43101"
+ },
+ "ussr_kamaz_4310_fuel_carrier": {
+  "file": "kamaz_fuel",
+  "author": "Kirill Borisenko",
+  "licence": "CC BY-SA 4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Army_fuel_tanker_based_on_KamAZ-63501_chassis_during_the_\"Armiya_2020\"_exhibition.jpg",
+  "shows": "KamAZ-63501 fuel truck"
+ },
+ "us_m35a2_fuel_carrier": {
+  "file": "m49",
+  "author": "Greg Goebel",
+  "licence": "CC BY-SA 2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:M116_howitzer_and_M49_truck.jpg",
+  "shows": "M50 tank truck on the same chassis"
+ }
+}

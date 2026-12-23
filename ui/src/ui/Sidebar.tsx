@@ -363,14 +363,18 @@ function UnitHoverCard({ siteIndex, slot, at, v }: { siteIndex: number; slot: nu
   const unit = isLive.value ? siteStates.value.get(siteIndex)?.units.get(slot) : undefined;
   const dead = unit?.[0] === "destroyed";
   const player = isLive.value ? snapshot.value?.player : null;
-  const reach = spec?.eng ?? spec?.ai_eng ?? spec?.gun ?? placement.tr ?? 0;
+  // a missile launcher without a known weapon: the AI's 2 km setting is not the reach of its missiles
+  const unknownReach = spec?.it === "mlrs" && !spec.w?.length;
+  const reach = unknownReach ? 0 : spec?.eng ?? spec?.ai_eng ?? spec?.gun ?? placement.tr ?? 0;
   const weapon = spec?.w?.[0];
   const status = !unit
     ? null
     : dead
       ? unit[1] === "likely" ? "Probably destroyed" : unit[1] === "manual" ? "Destroyed (marked by you)" : "Destroyed"
       : unit[2] ? "On the map now" : "Seen earlier";
-  const width = 300;
+  // a ship is where it sails now, not where the mission starts it
+  const here = siteStates.value.get(siteIndex)?.ship?.p ?? placement.p;
+  const width = 346;
   const left = at.x + 18 + width > window.innerWidth ? at.x - width - 18 : at.x + 18;
   const top = Math.max(8, Math.min(at.y - 20, window.innerHeight - 220));
   void eraIndex.value;
@@ -390,9 +394,10 @@ function UnitHoverCard({ siteIndex, slot, at, v }: { siteIndex: number; slot: nu
         {weapon && (<><dt>Weapon</dt><dd>{weaponLabel(weapon.n)}</dd></>)}
         {reach > 0 && (<><dt>Reach</dt><dd>{km(reach)}</dd></>)}
         {spec?.det && (<><dt>Radar</dt><dd>{km(spec.det)}</dd></>)}
-        {player && (<><dt>From you</dt><dd>{km(Math.hypot(placement.p[0] - player.p[0], placement.p[1] - player.p[1]))} · {bearing((Math.atan2(placement.p[0] - player.p[0], placement.p[1] - player.p[1]) * 180) / Math.PI)}</dd></>)}
+        {player && (<><dt>From you</dt><dd>{km(Math.hypot(here[0] - player.p[0], here[1] - player.p[1]))} · {bearing((Math.atan2(here[0] - player.p[0], here[1] - player.p[1]) * 180) / Math.PI)}</dd></>)}
       </dl>
       {status && <span class={`unit-status ${dead ? "dead" : unit?.[2] ? "seen" : ""}`}>{status}{unit?.[3] != null && dead ? ` · ${unit[3] > 0 ? `may return in ${clock(unit[3])}` : "may be back"}` : ""}</span>}
+      {spec?.img_by && <span class="photo-by">Photo: {spec.img_by}</span>}
     </div>
   );
 }
@@ -416,7 +421,7 @@ function BuildingHoverCard({ siteIndex, index, at, v }: { siteIndex: number; ind
   const dead = known ? known[0] === "destroyed" : isLive.value && !!state?.destroyed;
   const name = spec?.n ?? building.u.replace(/^nt_/, "").replace(/_/g, " ");
   return (
-    <div class="hover unit-hover material" style={placeCard(at, 300, 170)}>
+    <div class="hover unit-hover material" style={placeCard(at, 346, 190)}>
       <div class="unit-hover-head">
         <BuildingPicture img={spec?.img} dead={dead} />
         <div class="unit-hover-text">

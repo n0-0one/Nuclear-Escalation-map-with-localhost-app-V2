@@ -642,10 +642,10 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           });
           // every vehicle of the site at its mission position
           site.units.forEach((u, slot) => {
-            if (!((u.e >> bit) & 1)) return;
-            const at = state.ship ? state.p : u.p;
-            const [ux, uy] = spotOf(`u:${si}:${slot}`, at);
-            leader(sx(at[0]), sy(at[1]), ux, uy);
+            // a ship is a site of one unit: its site symbol is drawn below, once
+            if (!((u.e >> bit) & 1) || site.cat === "ship") return;
+            const [ux, uy] = spotOf(`u:${si}:${slot}`, u.p);
+            leader(sx(u.p[0]), sy(u.p[1]), ux, uy);
             const unit = state.units.get(slot);
             const dead = unit?.[0] === "destroyed";
             const isHover = hoverUnit?.site === si && hoverUnit.slot === slot;
@@ -680,12 +680,12 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
           });
         }
         if (!detail || hasOwnSymbol(site, state.total)) {
-          const [px, cy] = detail && !state.ship ? spotOf(`s:${si}`, state.p) : [sx(state.p[0]), sy(state.p[1]) - (detail ? 26 : 0)];
+          const [px, cy] = detail && site.cat !== "ship" ? spotOf(`s:${si}`, state.p) : [sx(state.p[0]), sy(state.p[1])];
           const marks = {
             enemy: isEnemy, cat: site.cat, size,
             strength: snap ? state.alive / Math.max(1, state.total) : null,
             total: state.total, destroyed: out,
-            selected: selected.value === si, hovered: hovered.value === si, seen: state.visible > 0,
+            selected: selected.value === si, hovered: hovered.value === si || (site.cat === "ship" && hoverUnit?.site === si), seen: state.visible > 0,
           };
           if (state.ship && !state.ship.destroyed && state.ship.state !== "observed") {
             // a ship's estimated position: a dashed circle around the symbol
@@ -909,16 +909,17 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
       const v = variant.value;
       if (!v || cam.ppm <= DETAIL_PPM) return null;
       const bit = eraIndex.value;
-      let best: { site: number; slot: number } | null = null, bestD = 13;
+      let best: { site: number; slot: number } | null = null, bestD = 16;
       const states = siteStates.value;
       v.sites.forEach((site, si) => {
         if (site.cat === "radar_pad" || !siteShown(site, si)) return;
         site.units.forEach((u, slot) => {
           if (!((u.e >> bit) & 1)) return;
           const state = states.get(si);
-          const [x, y] = spotOf(`u:${si}:${slot}`, state?.ship ? state.p : u.p);
+          const ship = site.cat === "ship";
+          const [x, y] = ship && state ? [sx(state.p[0]), sy(state.p[1])] : spotOf(`u:${si}:${slot}`, u.p);
           const d = Math.hypot(x - px, y - py);
-          if (d < bestD) {
+          if (d < bestD && (ship || d < 13)) {
             bestD = d;
             best = { site: si, slot };
           }
@@ -982,7 +983,7 @@ export function MapView({ onCursor }: { onCursor?: (world: [number, number] | nu
         if ((states.get(si)?.total ?? 0) === 0 && site.cat !== "airfield") return;
         if (!hasOwnSymbol(site, states.get(si)?.total ?? 0)) return;
         const state = states.get(si);
-        const [x, y] = state?.ship ? [sx(state.p[0]), sy(state.p[1]) - 26] : spotOf(`s:${si}`, site.p);
+        const [x, y] = site.cat === "ship" && state ? [sx(state.p[0]), sy(state.p[1])] : spotOf(`s:${si}`, site.p);
         const d = Math.hypot(x - px, y - py);
         if (d < bestD) {
           bestD = d;

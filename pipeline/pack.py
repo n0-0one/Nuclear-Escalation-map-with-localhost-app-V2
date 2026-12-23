@@ -33,7 +33,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import extract  # noqa: E402
 import extras  # noqa: E402
 from datamine import Datamine, REPOSITORY  # noqa: E402
-from drawings import DRAWINGS  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SCHEMA = 1
@@ -484,6 +483,20 @@ def draw_generic(kind: str):
     return image.resize((360, 200), Image.LANCZOS)
 
 
+# Vehicles the game has no name for: it shows the file name of the model.
+PROPER_NAMES = {
+    "germ_flakpz_1a2_gepard": "Flakpanzer Gepard 1A2",
+    "us_m35a2_awning_ammo_carrier": "M35A2 ammunition truck",
+    "us_m35a2_fuel_carrier": "M49A2 fuel truck",
+    "us_m939_awning_ammo_carrier": "M939 ammunition truck",
+    "us_m978_fuel_carrier": "M978 fuel truck",
+    "ussr_kamaz_4310_awning_ammo_carrier": "KamAZ-4310 ammunition truck",
+    "ussr_kamaz_4310_fuel_carrier": "KamAZ-4310 fuel truck",
+    "ussr_zil_131_awning_ammo_carrier": "ZIL-131 ammunition truck",
+    "ussr_zil_131_fuel_carrier": "ZIL-131 fuel truck",
+}
+
+
 def pack_unit_art(units: dict[str, dict], specs: dict, source: Path | None, dm: Datamine, out: Path) -> None:
     """Gives every unit a picture: ``units[id]["img"]`` names a file in ``units/``.
 
@@ -494,6 +507,7 @@ def pack_unit_art(units: dict[str, dict], specs: dict, source: Path | None, dm: 
     from PIL import Image, ImageDraw
 
     out.mkdir(parents=True, exist_ok=True)
+    photos = load(HERE / "photos" / "photos.json")
     portraits = {}
     folder = source / "images" / "portraits" if source else None
     if folder and folder.exists():
@@ -519,12 +533,16 @@ def pack_unit_art(units: dict[str, dict], specs: dict, source: Path | None, dm: 
             unit["slot"] = f"slot_{slot_key}"
         stem = model or base
         target = out / f"{stem}.webp"
-        if stem in DRAWINGS:
-            # no picture anywhere: an illustration drawn for this project
-            if not target.exists():
-                DRAWINGS[stem]().save(target, "WEBP", quality=88, method=6)
-            unit["img"] = stem
-            unit["img_drawn"] = True
+        if unit["n"] == unit["model"] and base in PROPER_NAMES:
+            unit["n"] = PROPER_NAMES[base]  # the game only has a working title such as "zis5_tent_a"
+        photo = photos.get(base)
+        if photo:
+            # The game has no picture: a freely licensed photograph of the real vehicle.
+            picture = HERE / "photos" / f"{photo['file']}.webp"
+            shutil.copyfile(picture, out / f"photo_{photo['file']}.webp")
+            unit["img"] = f"photo_{photo['file']}"
+            shows = f"{photo['shows']}, " if photo.get("shows") else ""  # a sister model
+            unit["img_by"] = f"{shows}{photo['author']}, {photo['licence']}"
             continue
         if not target.exists():
             portrait = portraits.get(model) or portraits.get(base)

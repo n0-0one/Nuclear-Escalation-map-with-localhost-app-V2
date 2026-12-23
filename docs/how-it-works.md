@@ -30,7 +30,16 @@ The mission only shows an enemy unit while a friendly unit or radar detects it, 
 
 1. you marked it yourself;
 2. the kill feed names that unit type **and** one such unit just left the map while its neighbours stayed visible, or only one exists - *confirmed*;
-3. it left the map while neighbours in the same site stayed visible for longer than detection lingers - *probable*.
+3. it left the map while neighbours in the same site stayed visible for longer than detection lingers - *probable*;
+4. it is missing: the units around it are on the map and it is not, for longer than the app has learned that a living unit needs to appear - *probable*. This needs no earlier sighting, so it also finds targets destroyed before you joined. Your own side's ground units are always on the map, so there a missing unit is a dead one almost at once.
+
+A nuclear blast writes many lines in the kill feed at the same moment. Kills that arrive together are placed together, around the one place that explains them best.
+
+What cannot be known stays open: an enemy unit in an area nobody has looked at since you joined is shown as it was at the start of the mission.
+
+### Depot buildings
+
+Fuel tanks, ammo stores and tank garages are ordinary mission units with a name in the kill feed and an icon on the map, so the app tracks them in the same way. A depot counts as destroyed when its main building is. The mission repairs it 900 seconds later, and only then (or when the depot is captured) do its air-defence units come back.
 
 A kill the app cannot place yet is kept and matched later: as soon as every unit of that type but one has been seen alive since the kill, the remaining one is called *probable* (process of elimination). Until then the places it can still be are listed in the log and, when there are only a few, marked "?" on the map. A unit that shows up again is alive again, whatever was decided before. Units the mission restores on a timer show when they may be back.
 
@@ -42,7 +51,7 @@ Warships sail closed patrol routes from the mission. A ship on your map is follo
 
 ## Captured sites
 
-Depots, strongpoints, assembly areas and airfields can be taken by AI columns. When icons of the other side sit on a site's unit positions for a few seconds, the site changes hands: its colour, the alerts and the strike targets follow the new owner. You can set the owner by hand in the site's details.
+Depots, strongpoints, assembly areas and airfields can be taken by AI columns. When icons of the other side sit on a site's unit positions for a few seconds, the site changes hands: its colour, the alerts and the strike targets follow the new owner. Capture zones and runways on the game's map wear the colour of their owner, so sites taken before you joined are right as well. You can set the owner by hand in the site's details.
 
 ## Columns
 
