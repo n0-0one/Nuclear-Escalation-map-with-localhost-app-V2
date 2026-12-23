@@ -7,7 +7,7 @@ use crate::ident::{Confidence, Identifier, Manual};
 use crate::pack::{Pack, Site};
 use crate::roads::RoadGraph;
 use crate::telemetry::{affiliation, Aff, Flight, Frame, Kind, MapInfo, Vehicle};
-use crate::world::{parse_kill, KillOutcome, Proof, Status, World};
+use crate::world::{killer_team, parse_kill, KillOutcome, Proof, Status, World};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
@@ -250,6 +250,33 @@ pub struct DiagView {
     pub feed_samples: Vec<String>,
 }
 
+/// What one of the map's marks is: "poi" (the player's point of interest),
+/// "aim" (an aiming point) or "zone" (anything else).
+fn mark_kind(obj: &crate::telemetry::MapObj) -> &'static str {
+    let key = format!("{} {}", obj.type_name, obj.icon).to_lowercase();
+    if key.contains("interest") {
+        return "poi";
+    }
+    if ["aim", "mem_point", "target_point", "bombing_target"].iter().any(|word| key.contains(word)) {
+        return "aim";
+    }
+    // Aiming points are yellow. Accept a mark the app has no name for by its
+    // colour, unless its name says it belongs to the mission.
+    let [r, g, b] = obj.rgb.map(i32::from);
+    let yellow = r >= 180 && g >= 140 && b <= 120 && (r - g).abs() <= 90;
+    let mission = ["respawn", "capture", "airfield", "bombing", "defending", "zone", "base"];
+    if yellow && !mission.iter().any(|word| key.contains(word)) {
+        return "aim";
+    }
+    "zone"
+}
+
+/// The icon belongs to a building rather than a vehicle.
+fn is_structure_icon(icon: &str) -> bool {
+    let icon = icon.to_lowercase();
+    ["structure", "storage", "building", "fortification", "factory", "depot", "warehouse", "bunker"].iter().any(|word| icon.contains(word))
+}
+
 struct Other {
     p: V2,
     dir: V2,
@@ -278,6 +305,8 @@ pub struct Engine {
     flight: Flight,
     player: Option<(V2, V2)>,
     others: Vec<Other>,
+    /// Icon names that turned out to stand for depot buildings.
+    building_icons: std::collections::HashSet<String>,
     feed_lines: u32,
     feed_kills: u32,
     feed_samples: VecDeque<String>,
@@ -361,6 +390,7 @@ impl Engine {
             world: None,
             convoys: Convoys::new(),
             convoy_team,
+            building_icons: Default::default(),
             now: 0.0,
             reachable: false,
             battle_seen_at: f64::NEG_INFINITY,
@@ -615,7 +645,8 @@ impl Engine {
                 continue;
             };
             let my_team = world.my_team;
-            match world.kill_feed(&ids, now, &self.pack.core.units) {
+            let victim_team = killer_team(&line.text, &self.pack).map(|t| 3 - t);
+            match world.kill_feed(&ids, victim_team, now, &self.pack.core) {
                 KillOutcome::Located(site, name) => {
                     let s =
                         &self.pack.levels[world.level].variants[world.variant].sites[site as usize];
@@ -668,6 +699,7 @@ impl Engine {
             if let Some(map) = self.frame() {
                 let swapped = self.settings.colors_swapped;
                 let mut airfields = Vec::new();
+                let mut zones: Vec<(V2, Aff)> = Vec::new();
                 self.player = None;
                 self.others.clear();
                 let mut ground: Vec<(V2, Aff, &str, bool)> = Vec::new();
@@ -693,7 +725,10 @@ impl Engine {
                             airfields.push((p.lerp(end, 0.5), aff));
                         }
                         Kind::Ground => {
-                            self.ident.see_ground(p, aff);
+                            // Buildings look the same in every BR bracket: no clue.
+                            if !is_structure_icon(&obj.icon) && !self.building_icons.contains(&obj.icon) {
+                                self.ident.see_ground(p, aff);
+                            }
                             ground.push((p, aff, obj.icon.as_str(), obj.blink));
                         }
                         Kind::Aircraft if aff == Aff::Player => self.player = Some((p, dir)),
@@ -710,17 +745,10 @@ impl Engine {
                                 self.player = Some((p, dir));
                             } else {
                                 // The player's own marks: the point of interest and aiming points.
-                                let key = format!("{} {}", obj.type_name, obj.icon).to_lowercase();
-                                let kind = if key.contains("interest") {
-                                    "poi"
-                                } else if key.contains("aim")
-                                    || key.contains("bombing_target")
-                                    || key.contains("target_point")
-                                {
-                                    "aim"
-                                } else {
-                                    "zone"
-                                };
+                                let kind = mark_kind(obj);
+                                if let (true, Aff::Ally | Aff::Enemy) = (kind == "zone", aff) {
+                                    zones.push((p, aff));
+                                }
                                 self.others.push(Other {
                                     p,
                                     dir,
@@ -744,6 +772,7 @@ impl Engine {
                 if let Some((p, _)) = self.player {
                     self.ident.see_player(p);
                 }
+                let runways = airfields.clone();
                 self.ident.see_airfields(airfields);
                 self.reidentify();
                 let my_team = self.world.as_ref().map(|w| w.my_team);
@@ -781,7 +810,16 @@ impl Engine {
                 let still_icons: Vec<(V2, Option<u8>)> = still.iter().map(|&i| icons[i]).collect();
                 let mut fixed = vec![None; icons.len()];
                 if let Some(w) = &self.world {
-                    for (k, m) in w.assign(&still_icons).into_iter().enumerate() {
+                    for name in w.building_names(still.iter().map(|&i| (ground[i].0, ground[i].2))) {
+                        self.building_icons.insert(name);
+                    }
+                }
+                let structure: Vec<bool> = still
+                    .iter()
+                    .map(|&i| is_structure_icon(ground[i].2) || self.building_icons.contains(ground[i].2))
+                    .collect();
+                if let Some(w) = &self.world {
+                    for (k, m) in w.assign_kinds(&still_icons, &structure).into_iter().enumerate() {
                         fixed[still[k]] = m;
                     }
                 }
@@ -852,8 +890,19 @@ impl Engine {
                 }
                 if let Some(world) = &mut self.world {
                     let my = world.my_team;
-                    let captures = world.update_owners(&occupiers, now);
+                    let mut captures = world.update_owners(&occupiers, now);
                     let variant = &self.pack.levels[world.level].variants[world.variant];
+                    let markers: Vec<(V2, u8, bool)> = runways
+                        .iter()
+                        .map(|(p, aff)| (*p, *aff, false))
+                        .chain(zones.iter().map(|(p, aff)| (*p, *aff, true)))
+                        .filter_map(|(p, aff, zone)| match aff {
+                            Aff::Ally | Aff::Player => Some((p, my, zone)),
+                            Aff::Enemy => Some((p, 3 - my, zone)),
+                            Aff::Unknown => None,
+                        })
+                        .collect();
+                    captures.extend(world.see_markers(&markers, &variant.sites, now));
                     let mut lines: Vec<(String, u16)> = back
                         .iter()
                         .map(|&site| {
@@ -900,17 +949,14 @@ impl Engine {
                     }
                     let s = &self.pack.levels[world.level].variants[world.variant].sites
                         [unit.site as usize];
-                    let name = self
-                        .pack
-                        .core
-                        .units
-                        .get(&unit.id)
-                        .map_or(unit.id.as_str(), |u| u.short());
+                    let name = self.pack.core.name_of(&unit.id);
+                    let how = if unit.destroyed_at.is_some() {
+                        "left the map - probably destroyed."
+                    } else {
+                        "is missing - probably destroyed earlier."
+                    };
                     lines.push((
-                        format!(
-                            "{name} at {} left the map - probably destroyed.",
-                            site_label(s).to_lowercase()
-                        ),
+                        format!("{name} at {} {how}", site_label(s).to_lowercase()),
                         unit.site,
                     ));
                 }
@@ -1050,12 +1096,7 @@ impl Engine {
         let radius = self.settings.strike_radius_m;
 
         for (id, ago_s, units) in world.suspects(now) {
-            let name = self
-                .pack
-                .core
-                .units
-                .get(&id)
-                .map_or(id.clone(), |spec| spec.short().to_string());
+            let name = self.pack.core.name_of(&id).to_string();
             let count = units.len();
             let units = if count <= 8 {
                 units
@@ -1180,7 +1221,7 @@ impl Engine {
         let mut enemy_grid = Grid::new(radius.max(100.0));
         let mut friendly_grid = Grid::new(radius.max(100.0));
         let mut site_alive = vec![(0u32, 0u32); variant.sites.len()];
-        for unit in &world.units {
+        for unit in world.units.iter().filter(|u| !u.building) {
             site_alive[unit.site as usize].1 += 1;
             if !unit.counts_as_alive() {
                 continue;

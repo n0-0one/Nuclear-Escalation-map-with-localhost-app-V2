@@ -66,6 +66,18 @@ def clone_placements(target: Path, with_assets: bool) -> str:
     return git("rev-parse", "HEAD", cwd=target)
 
 
+def artwork_ids(placements: Path, config: dict) -> dict[str, str]:
+    """Git ids of every level picture, height map and road file (nothing is downloaded for this)."""
+    wanted = {value for assets in config["level_assets"].values() for value in assets.values() if value}
+    listing = git("ls-tree", "-r", "HEAD", cwd=placements)
+    found = {}
+    for line in listing.splitlines():
+        head, _, path = line.partition("\t")
+        if path in wanted:
+            found[path] = head.split()[2]
+    return dict(sorted(found.items()))
+
+
 def pending_changes(dm: Datamine, placements: Path) -> list[str]:
     """Event files that changed in the datamine after the placements were extracted."""
     lock_file = placements / "datamine-lock.json"
@@ -102,9 +114,18 @@ def main() -> int:
     missing_art = any(
         not (args.out / "levels" / f"{level.removeprefix('air_')}.webp").exists() for level in config["level_assets"]
     )
-    with_assets = args.assets or missing_art
     placements = args.work / "placements"
-    placements_commit = clone_placements(placements, with_assets)
+    placements_commit = clone_placements(placements, False)
+    # Game updates also change the terrain: new roads, new map pictures.
+    manifest_file = args.out / "manifest.json"
+    used = json.loads(manifest_file.read_text(encoding="utf-8")).get("terrain_source", {}).get("files") if manifest_file.exists() else None
+    current = artwork_ids(placements, config)
+    changed_art = sorted(path for path, sha in current.items() if (used or {}).get(path) != sha)
+    if changed_art:
+        print("New level artwork:", ", ".join(changed_art))
+    with_assets = args.assets or missing_art or bool(changed_art)
+    if with_assets:
+        placements_commit = clone_placements(placements, True)
     print(f"Placements {placements_commit[:10]}{' with artwork' if with_assets else ''}")
 
     pending = pending_changes(dm, placements)
@@ -122,7 +143,7 @@ def main() -> int:
         "--pending", json.dumps(pending),
     ]
     if with_assets:
-        command += ["--assets", str(placements)]
+        command += ["--assets", str(placements), "--assets-files", json.dumps(current)]
     return subprocess.run(command).returncode
 
 

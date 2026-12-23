@@ -1,3 +1,4 @@
+import { APP_VERSION, changelogOpen } from "./Changelog";
 import { signal } from "@preact/signals";
 import { command, isDesktop, shell } from "../transport";
 import { applySettings, core, manifest, prefs, setPref, snapshot, view } from "../store";
@@ -150,7 +151,7 @@ export function SettingsDialog() {
           <div class="group">
             <div class="row-info">
               <span>
-                <b>Nuclear Thunder Live {appInfo.value?.version ?? appUpdate.value?.current ?? ""}</b>
+                <b>Nuclear Thunder Live {appInfo.value?.version ?? APP_VERSION}</b>
                 <small>
                   {appUpdate.value?.newer
                     ? `Version ${appUpdate.value.latest} is available.`
@@ -159,11 +160,14 @@ export function SettingsDialog() {
                       : isDesktop ? "Checks for new versions by itself every few minutes." : "Running in a browser."}
                 </small>
               </span>
-              {isDesktop && !appUpdate.value?.newer && <button onClick={() => checkForUpdate(true)}>Check now</button>}
+              <span class="row-buttons">
+                <button onClick={() => (close(), (changelogOpen.value = true))}>Changelog</button>
+                {isDesktop && !appUpdate.value?.newer && <button onClick={() => checkForUpdate(true)}>Check now</button>}
+              </span>
             </div>
           </div>
           {updateMessage.value && <p class="hint strong">{updateMessage.value}</p>}
-          {appUpdate.value?.newer && <p class="hint">Use the blue Update button at the top right: it installs the new version and restarts the app by itself. Your settings are kept.</p>}
+          {appUpdate.value?.newer && <p class="hint">Use the blue Update button at the top right: the app restarts with the new version by itself. Your settings are kept.</p>}
 
           {isDesktop && appInfo.value?.data_folder && (
             <>

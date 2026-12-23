@@ -13,6 +13,19 @@ use std::sync::Arc;
 const ALLY: &str = "#174DFF";
 const ENEMY: &str = "#fa0C00";
 const DETECT_LINGER_S: f64 = 10.0;
+/// Buildings are listed as units from this slot number on (see `World`).
+const BUILDING_SLOT: u16 = crate::world::BUILDING_SLOT;
+
+/// Whether the game draws depot buildings on the map. Which one the real game
+/// does is not documented, so the engine has to cope with all three.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Buildings {
+    Hidden,
+    /// Like any ground unit: friendly always, enemy while detected.
+    Detected,
+    /// Both sides' buildings all the time.
+    Always,
+}
 
 struct Rng(u64);
 impl Rng {
@@ -40,6 +53,14 @@ pub struct SimUnit {
     pub died_at: f64,
     restore_s: Option<f64>,
     detected_until: f64,
+    /// This stretch of being in sensor range: since when, how long until it
+    /// is spotted, and when it was last in range.
+    look: (f64, f64, f64),
+    pub building: bool,
+    /// Longest unbroken stretch in the other side's sensor range since it was
+    /// last destroyed or `forget_ranges` was called: could anyone know?
+    pub in_range_s: f64,
+    range_run: f64,
     radar: bool,
     /// Ships: patrol route, distance along it and speed (m/s).
     pub route: Option<(Path, f64, f64)>,
@@ -124,6 +145,20 @@ pub struct Sim {
     pub sensor_scale: f64,
     /// Add point-of-interest and aiming-point marks to the map.
     pub player_marks: bool,
+    pub buildings: Buildings,
+    /// Longest time a unit in sensor range takes to be spotted.
+    pub spot_delay_s: f64,
+    /// Chance that a unit in sensor range is not spotted at all that time.
+    pub blind_chance: f64,
+    /// Seconds between nuclear strikes on random enemy depots and strongpoints (0 = none).
+    pub nuke_every: f64,
+    next_nuke: f64,
+    /// What the game calls a building's icon.
+    pub building_icon: &'static str,
+    /// Current owner of every site.
+    pub site_owner: Vec<u8>,
+    /// An aircraft name per side, for the kill feed.
+    killers: [String; 2],
 }
 
 impl Sim {
@@ -168,9 +203,7 @@ impl Sim {
                 });
                 let restore_s = match placement.l.as_deref() {
                     Some("restore") => Some(pack.core.template_restore.restore_seconds),
-                    Some("repair_with_site") => {
-                        Some(pack.core.template_restore.depot_repair_seconds)
-                    }
+                    // a depot's guards only return when its building is repaired
                     _ => None,
                 };
                 units.push(SimUnit {
@@ -183,8 +216,35 @@ impl Sim {
                     died_at: 0.0,
                     restore_s: restore_s.filter(|s| *s > 0.0),
                     detected_until: f64::NEG_INFINITY,
+                    look: (f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY),
+                    building: false,
+                    in_range_s: 0.0,
+                    range_run: 0.0,
                     radar: site.cat == "ew_radar",
                     route,
+                });
+            }
+            for (bi, placement) in site.bld.iter().enumerate() {
+                if placement.e >> era & 1 == 0 {
+                    continue;
+                }
+                units.push(SimUnit {
+                    site: si as u16,
+                    slot: BUILDING_SLOT + bi as u16,
+                    team: site.team,
+                    pos: placement.p,
+                    id: placement.u.clone(),
+                    alive: true,
+                    died_at: 0.0,
+                    restore_s: Some(pack.core.template_restore.depot_repair_seconds)
+                        .filter(|s| *s > 0.0),
+                    detected_until: f64::NEG_INFINITY,
+                    look: (f64::NEG_INFINITY, 0.0, f64::NEG_INFINITY),
+                    building: true,
+                    in_range_s: 0.0,
+                    range_run: 0.0,
+                    radar: false,
+                    route: None,
                 });
             }
         }
@@ -284,6 +344,17 @@ impl Sim {
             .min_by_key(|(id, v)| (low.saturating_sub(v.0).max(v.0.saturating_sub(high)), (*id).clone()))
             .map_or_else(|| "f_16a_block_10".to_string(), |(id, _)| id.clone());
         let graph = RoadGraph::build(&lvl.road_file);
+        let killer = |team: u8| {
+            pack.core
+                .vehicles
+                .iter()
+                .filter(|(_, v)| v.2 == "fighter" && !v.3.is_empty())
+                .filter(|(_, v)| matches!(v.1.as_str(), "ussr" | "china") == (team == 1))
+                .min_by_key(|(id, v)| ((v.0 - high).abs(), (*id).clone()))
+                .map_or_else(|| "F-16C".to_string(), |(_, v)| v.3.clone())
+        };
+        let killers = [killer(1), killer(2)];
+        let site_owner = var.sites.iter().map(|s| s.team).collect();
         Sim {
             level,
             variant,
@@ -307,6 +378,14 @@ impl Sim {
             position_error_m: 0.0,
             sensor_scale: 1.0,
             player_marks: true,
+            buildings: Buildings::Detected,
+            spot_delay_s: 0.0,
+            blind_chance: 0.0,
+            nuke_every: 0.0,
+            next_nuke: 90.0,
+            building_icon: "Structure",
+            site_owner,
+            killers,
             rng,
             pack,
         }
@@ -334,11 +413,15 @@ impl Sim {
     }
 
     fn unit_name(&self, id: &str) -> String {
-        self.pack
-            .core
-            .units
-            .get(id)
-            .map_or(id.to_string(), |u| u.short().to_string())
+        self.pack.core.name_of(id).to_string()
+    }
+
+    /// Writes the kill-feed line for a destroyed unit of `victim_team`.
+    fn announce(&mut self, victim_team: u8, name: &str) {
+        let who = if victim_team == self.my_team { "Raider" } else { "Hunter" };
+        let plane = self.killers[(3 - victim_team) as usize - 1].clone();
+        let tag = self.rng.pick(90);
+        self.say(format!("{who}_{tag} ({plane}) destroyed {name}"));
     }
 
     pub fn step(&mut self, dt: f64) {
@@ -421,7 +504,7 @@ impl Sim {
             let defenders: Vec<&SimUnit> = self
                 .units
                 .iter()
-                .filter(|u| u.site as usize == site)
+                .filter(|u| u.site as usize == site && !u.building)
                 .collect();
             if !defenders.is_empty() && defenders.iter().all(|u| !u.alive && u.team != team) {
                 self.capture_site(site, team);
@@ -438,8 +521,31 @@ impl Sim {
                 .iter()
                 .any(|(sp, range, st)| *st != team && sp.dist(p) <= *range * scale)
         };
+        let (spot_delay, blind) = (self.spot_delay_s, self.blind_chance);
         for unit in &mut self.units {
-            if unit.alive && seen_by(unit.pos, unit.team) {
+            if !seen_by(unit.pos, unit.team) {
+                unit.range_run = 0.0;
+                continue;
+            }
+            if now - unit.died_at <= dt {
+                unit.in_range_s = 0.0;
+                unit.range_run = 0.0;
+            }
+            unit.range_run += dt;
+            unit.in_range_s = unit.in_range_s.max(unit.range_run);
+            if now - unit.look.2 > 5.0 {
+                // newly in range: decide how long it takes to be spotted
+                let delay = if spot_delay <= 0.0 && blind <= 0.0 {
+                    0.0
+                } else if self.rng.next() < blind {
+                    f64::INFINITY
+                } else {
+                    self.rng.next() * spot_delay
+                };
+                unit.look = (now, delay, now);
+            }
+            unit.look.2 = now;
+            if unit.alive && now - unit.look.0 >= unit.look.1 {
                 unit.detected_until = now + DETECT_LINGER_S;
             }
         }
@@ -449,7 +555,8 @@ impl Sim {
             }
         }
 
-        // restores
+        // restores; a repaired depot also gets its guards back
+        let mut repaired = Vec::new();
         for unit in &mut self.units {
             if !unit.alive
                 && unit
@@ -457,6 +564,35 @@ impl Sim {
                     .is_some_and(|after| now - unit.died_at >= after)
             {
                 unit.alive = true;
+                if unit.building && unit.slot == BUILDING_SLOT {
+                    repaired.push(unit.site);
+                }
+            }
+        }
+        for unit in &mut self.units {
+            if !unit.building && repaired.contains(&unit.site) {
+                unit.alive = true;
+            }
+        }
+
+        // now and then a nuclear strike: everything around the target at once
+        if self.nuke_every > 0.0 && self.t >= self.next_nuke {
+            self.next_nuke = self.t + self.nuke_every;
+            let enemy = 3 - self.my_team;
+            let targets: Vec<V2> = self.pack.levels[self.level].variants[self.variant]
+                .sites
+                .iter()
+                .filter(|s| s.team == enemy && (s.is_depot() || s.cat == "strongpoint"))
+                .map(|s| s.p)
+                .collect();
+            if !targets.is_empty() {
+                let at = targets[self.rng.pick(targets.len())];
+                let hit: Vec<usize> = (0..self.units.len())
+                    .filter(|&i| self.units[i].alive && self.units[i].team == enemy && self.units[i].pos.dist(at) < 900.0)
+                    .collect();
+                for index in hit {
+                    self.destroy_unit(index);
+                }
             }
         }
 
@@ -476,8 +612,7 @@ impl Sim {
                 }) {
                     self.convoys[ci].n -= 1;
                     let name = self.unit_name(&self.convoys[ci].vehicle.clone());
-                    let tag = self.rng.pick(90);
-                    self.say(format!("Hunter_{tag} (F-16C) destroyed {name}"));
+                    self.announce(enemy, &name);
                     return;
                 }
             }
@@ -497,14 +632,16 @@ impl Sim {
                 self.units[index].died_at = now;
                 self.units[index].detected_until = f64::NEG_INFINITY;
                 let name = self.unit_name(&self.units[index].id.clone());
-                let killer = if victim_team == self.my_team {
-                    "Raider"
-                } else {
-                    "Hunter"
-                };
-                let tag = self.rng.pick(90);
-                self.say(format!("{killer}_{tag} (F-16C) destroyed {name}"));
+                self.announce(victim_team, &name);
             }
+        }
+    }
+
+    /// Starts counting anew which units have been in sensor range.
+    pub fn forget_ranges(&mut self) {
+        for unit in &mut self.units {
+            unit.in_range_s = 0.0;
+            unit.range_run = 0.0;
         }
     }
 
@@ -524,14 +661,15 @@ impl Sim {
         unit.alive = false;
         unit.died_at = now;
         unit.detected_until = f64::NEG_INFINITY;
+        let team = unit.team;
         let name = self.unit_name(&self.units[index].id.clone());
-        let tag = self.rng.pick(90);
-        self.say(format!("Hunter_{tag} (F-16C) destroyed {name}"));
+        self.announce(team, &name);
     }
 
     /// A site changes hands: its positions are now held by `team`'s vehicles.
     pub fn capture_site(&mut self, site: usize, team: u8) {
         let now = self.t;
+        self.site_owner[site] = team;
         for unit in self.units.iter_mut().filter(|u| u.site as usize == site) {
             unit.team = team;
             unit.alive = true;
@@ -570,16 +708,26 @@ impl Sim {
             ),
             "/map_obj.json" => {
                 let mut objects = Vec::new();
-                for site in &var.sites {
+                for (si, site) in var.sites.iter().enumerate() {
+                    let owner = self.site_owner[si];
+                    if site.cat == "strongpoint" {
+                        let (x, y) = frame.to_norm(site.p);
+                        objects.push(json!({"type":"capture_zone","color":colour(owner),"color[]":rgb(owner),"blink":0,"icon":"capture_zone","icon_bg":"none","x":x,"y":y}));
+                    }
                     for runway in &site.rw {
                         let (sx, sy) = frame.to_norm(V2(runway[0], runway[1]));
                         let (ex, ey) = frame.to_norm(V2(runway[2], runway[3]));
-                        let (c, c3) = if self.neutral_airfields { ("#c8c8c8", json!([200, 200, 200])) } else { (colour(site.team), rgb(site.team)) };
+                        let (c, c3) = if self.neutral_airfields { ("#c8c8c8", json!([200, 200, 200])) } else { (colour(owner), rgb(owner)) };
                         objects.push(json!({"type":"airfield","color":c,"color[]":c3,"blink":0,"icon":"none","icon_bg":"none","sx":sx,"sy":sy,"ex":ex,"ey":ey}));
                     }
                 }
                 for unit in &self.units {
-                    if !unit.alive || (unit.team != self.my_team && unit.detected_until <= self.t) {
+                    let shown = match (unit.building, self.buildings) {
+                        (true, Buildings::Hidden) => false,
+                        (true, Buildings::Always) => true,
+                        _ => unit.team == self.my_team || unit.detected_until > self.t,
+                    };
+                    if !unit.alive || !shown {
                         continue;
                     }
                     // a repeatable per-unit offset (ships are where they are)
@@ -589,7 +737,7 @@ impl Sim {
                     let shift = V2(0.87, 0.5).scale(error).add(V2(angle.cos(), angle.sin()).scale(error * 0.15));
                     let shifted = unit.pos.add(shift);
                     let (x, y) = frame.to_norm(shifted);
-                    let icon = self.pack.core.units.get(&unit.id).map_or("Tank", |u| u.icon.as_str());
+                    let icon = self.pack.core.units.get(&unit.id).map_or(if unit.building { self.building_icon } else { "Tank" }, |u| u.icon.as_str());
                     objects.push(json!({"type":"ground_model","color":colour(unit.team),"color[]":rgb(unit.team),"blink":0,"icon":icon,"icon_bg":"none","x":x,"y":y}));
                 }
                 for convoy in &self.convoys {

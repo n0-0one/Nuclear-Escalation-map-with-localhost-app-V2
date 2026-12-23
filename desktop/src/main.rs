@@ -127,6 +127,14 @@ async fn update_data(state: tauri::State<'_, App>) -> Result<String, String> {
         .map_err(|e| e.to_string())?
 }
 
+/// Starts the app again, for example to use freshly downloaded map data.
+#[tauri::command]
+fn restart_app(window: tauri::WebviewWindow, app: tauri::AppHandle) {
+    if window.label() == "main" {
+        app.restart();
+    }
+}
+
 #[tauri::command]
 async fn app_update_check(window: tauri::WebviewWindow) -> Result<appupdate::Check, String> {
     if window.label() != "main" {
@@ -346,6 +354,7 @@ fn main() {
             app_info,
             update_data,
             overlay,
+            restart_app,
             app_update_check,
             app_update_install,
             open_folder

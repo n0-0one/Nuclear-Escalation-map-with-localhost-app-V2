@@ -50,46 +50,58 @@ fn pack_is_sane() {
 #[test]
 fn recognises_every_map_side_and_bracket() {
     let pack = pack();
-    let mut checked = 0;
+    let mut cases = Vec::new();
     for level in 0..pack.levels.len() {
         for variant in 0..2 {
             for team in 1..=2u8 {
                 for era in 0..pack.core.eras.len() {
-                    let mut sim = Sim::new(
-                        pack.clone(),
-                        level,
-                        variant,
-                        era,
-                        team,
-                        (level * 100 + variant * 10 + era) as u64 + team as u64,
-                    );
-                    let mut engine = Engine::new(pack.clone());
-                    run(&mut sim, &mut engine, 12.0, |_, _| {});
-                    let id = engine.identity();
-                    let label = format!(
-                        "{} {} team {team} era {era}",
-                        pack.levels[level].id, variant
-                    );
-                    assert_eq!(id.level, Some(level), "map: {label}: {:?}", id.why);
-                    assert_eq!(id.variant, Some(variant), "layout: {label}: {:?}", id.why);
-                    assert_eq!(id.team, Some(team), "team: {label}: {:?}", id.why);
-                    assert_eq!(
-                        id.era,
-                        Some(era),
-                        "bracket: {label}: {:?} options {:?}",
-                        id.why,
-                        id.era_options
-                    );
-                    assert!(
-                        matches!(id.side_conf, Confidence::Confirmed | Confidence::Likely),
-                        "{label}"
-                    );
-                    checked += 1;
+                    cases.push((level, variant, team, era));
                 }
             }
         }
     }
-    assert_eq!(checked, pack.levels.len() * 2 * 2 * pack.core.eras.len());
+    assert_eq!(cases.len(), pack.levels.len() * 2 * 2 * pack.core.eras.len());
+    // independent battles: play them side by side
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    std::thread::scope(|scope| {
+        for worker in 0..threads {
+            let (pack, cases) = (&pack, &cases);
+            scope.spawn(move || {
+                for &(level, variant, team, era) in cases.iter().skip(worker).step_by(threads) {
+                    recognised(pack, level, variant, team, era);
+                }
+            });
+        }
+    });
+}
+
+fn recognised(pack: &Arc<Pack>, level: usize, variant: usize, team: u8, era: usize) {
+    let mut sim = Sim::new(
+        pack.clone(),
+        level,
+        variant,
+        era,
+        team,
+        (level * 100 + variant * 10 + era) as u64 + team as u64,
+    );
+    let mut engine = Engine::new(pack.clone());
+    run(&mut sim, &mut engine, 12.0, |_, _| {});
+    let id = engine.identity();
+    let label = format!("{} {} team {team} era {era}", pack.levels[level].id, variant);
+    assert_eq!(id.level, Some(level), "map: {label}: {:?}", id.why);
+    assert_eq!(id.variant, Some(variant), "layout: {label}: {:?}", id.why);
+    assert_eq!(id.team, Some(team), "team: {label}: {:?}", id.why);
+    assert_eq!(
+        id.era,
+        Some(era),
+        "bracket: {label}: {:?} options {:?}",
+        id.why,
+        id.era_options
+    );
+    assert!(
+        matches!(id.side_conf, Confidence::Confirmed | Confidence::Likely),
+        "{label}"
+    );
 }
 
 #[test]
@@ -148,45 +160,20 @@ fn tracks_destroyed_units_without_inventing_any() {
 #[test]
 fn predicts_convoys_after_they_drop_off_the_map() {
     let pack = pack();
-    let mut errors: Vec<f64> = Vec::new();
-    let mut observed_any = false;
-    let mut alerts = 0usize;
-    for seed in [7u64, 19, 23] {
-        let mut sim = Sim::new(pack.clone(), 0, 0, 4, 1, seed);
-        let mut engine = Engine::new(pack.clone());
-        let mut tick = 0u32;
-        run(&mut sim, &mut engine, 1200.0, |sim, engine| {
-            tick += 1;
-            if tick % 25 != 0 {
-                return;
-            }
-            let convoys = engine.convoys();
-            for convoy in &convoys.list {
-                if convoy.team != 2 {
-                    continue;
-                }
-                observed_any |= convoy.state == ConvoyState::Observed;
-                if convoy.state != ConvoyState::Predicted || convoy.arrived_at.is_some() {
-                    continue;
-                }
-                let unseen = sim.t + 1000.0 - convoy.last_seen;
-                if !(30.0..=400.0).contains(&unseen) {
-                    continue;
-                }
-                // distance to the nearest real enemy column
-                let nearest = sim
-                    .convoys
-                    .iter()
-                    .filter(|c| c.team == 2)
-                    .map(|c| c.head().dist(convoy.pos))
-                    .fold(f64::INFINITY, f64::min);
-                if nearest.is_finite() {
-                    errors.push(nearest);
-                }
-            }
-            alerts += engine.snapshot().alerts.len();
-        });
-    }
+    // three independent battles, side by side
+    let results: Vec<(Vec<f64>, bool, usize)> = std::thread::scope(|scope| {
+        let battles: Vec<_> = [7u64, 19, 23]
+            .into_iter()
+            .map(|seed| {
+                let pack = &pack;
+                scope.spawn(move || convoy_errors(pack, seed))
+            })
+            .collect();
+        battles.into_iter().map(|b| b.join().unwrap()).collect()
+    });
+    let observed_any = results.iter().any(|r| r.1);
+    let alerts: usize = results.iter().map(|r| r.2).sum();
+    let mut errors: Vec<f64> = results.into_iter().flat_map(|r| r.0).collect();
     assert!(
         observed_any,
         "the engine should have followed at least one enemy column"
@@ -208,6 +195,46 @@ fn predicts_convoys_after_they_drop_off_the_map() {
         alerts > 0,
         "a column passing a depot or strongpoint should raise an alert"
     );
+}
+
+/// Plays one battle: how far each estimated enemy column was from the nearest
+/// real one, whether any was seen, and in how many frames alerts were up.
+fn convoy_errors(pack: &Arc<Pack>, seed: u64) -> (Vec<f64>, bool, usize) {
+    let (mut errors, mut observed_any, mut alerts) = (Vec::new(), false, 0usize);
+    let mut sim = Sim::new(pack.clone(), 0, 0, 4, 1, seed);
+    let mut engine = Engine::new(pack.clone());
+    let mut tick = 0u32;
+    run(&mut sim, &mut engine, 1200.0, |sim, engine| {
+        tick += 1;
+        if tick % 25 != 0 {
+            return;
+        }
+        for convoy in &engine.convoys().list {
+            if convoy.team != 2 {
+                continue;
+            }
+            observed_any |= convoy.state == ConvoyState::Observed;
+            if convoy.state != ConvoyState::Predicted || convoy.arrived_at.is_some() {
+                continue;
+            }
+            let unseen = sim.t + 1000.0 - convoy.last_seen;
+            if !(30.0..=400.0).contains(&unseen) {
+                continue;
+            }
+            // distance to the nearest real enemy column
+            let nearest = sim
+                .convoys
+                .iter()
+                .filter(|c| c.team == 2)
+                .map(|c| c.head().dist(convoy.pos))
+                .fold(f64::INFINITY, f64::min);
+            if nearest.is_finite() {
+                errors.push(nearest);
+            }
+        }
+        alerts += engine.snapshot().alerts.len();
+    });
+    (errors, observed_any, alerts)
 }
 
 #[test]

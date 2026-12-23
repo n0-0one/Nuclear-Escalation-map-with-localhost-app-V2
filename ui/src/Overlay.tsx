@@ -92,6 +92,20 @@ export function Overlay() {
         if (d > RANGE_M) continue;
         drawChevron(ctx, x, y, Math.atan2(convoy.dir[0], convoy.dir[1]) - heading, 7, COLOR.amber, convoy.state === "observed" ? "solid" : "hollow");
       }
+      // the player's own marks: point of interest and numbered aiming points
+      let aimNumber = 0;
+      for (const mark of s.contacts) {
+        if (mark.kind !== "aim" && mark.kind !== "poi") continue;
+        if (mark.kind === "aim") aimNumber += 1;
+        const [x, y] = place(mark.p), tint = mark.kind === "aim" ? COLOR.aim : COLOR.poi;
+        ctx.beginPath();
+        ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+        ctx.strokeStyle = tint;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.lineWidth = 1;
+        if (mark.kind === "aim") label(ctx, String(aimNumber), x - 8, y - 15, tint, 10.5, "right");
+      }
       ctx.beginPath();
       ctx.moveTo(cx, cy - 8);
       ctx.lineTo(cx + 6, cy + 6);

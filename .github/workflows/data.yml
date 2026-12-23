@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       assets:
-        description: "Also rebuild map pictures, terrain and roads"
+        description: "Rebuild map pictures, terrain and roads even if they did not change"
         type: boolean
         default: false
 
@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install pillow
+      - run: pip install pillow numpy
       - name: Rebuild the data pack
         run: python pipeline/update.py ${{ inputs.assets && '--assets' || '' }}
       - name: See what changed

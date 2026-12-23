@@ -2,7 +2,7 @@
 // or the details of the site you clicked.
 
 import { command } from "../transport";
-import { core, enemyTeam, eraIndex, focusOn, hoverAt, hovered, hoveredBuilding, hoveredCluster, hoveredConvoy, hoveredUnit, isLive, prefs, selected, setPref, siteName, siteStates, snapshot, variant } from "../store";
+import { core, enemyTeam, eraIndex, focusOn, hoverAt, hovered, hoveredBuilding, hoveredCluster, hoveredConvoy, hoveredUnit, isLive, prefs, selected, setPref, siteName, siteStates, snapshot, variant, BUILDING_SLOT, type SiteState } from "../store";
 import type { Alert, Convoy, Cue, Snapshot, Variant } from "../types";
 import { bearing, clock, km, oclock, weaponLabel } from "./format";
 import { BuildingPicture, buildingIcon, convoyMakeup, Icon, MapSymbol, TEAM_NAME, UnitPicture, unitGroups } from "./shared";
@@ -91,7 +91,7 @@ function Defence({ s, v }: { s: Snapshot; v: Variant }) {
         <button class={`card state ${state.destroyed || state.disarmed ? "dead" : ""}`} key={si} onClick={() => go(si, v)}>
           <b>{siteName(site)}</b>
           <span>
-            {state.destroyed ? (site.cat === "ship" ? "Sunk" : "Destroyed") : state.disarmed ? "All weapons destroyed" : `${state.total - state.alive} of ${state.total} destroyed`}
+            {state.destroyed ? `${site.cat === "ship" ? "Sunk" : "Destroyed"}${repair(state)}` : state.disarmed ? "All weapons destroyed" : `${state.total - state.alive} of ${state.total} destroyed`}
           </span>
         </button>
       ))}
@@ -172,6 +172,9 @@ function Log({ s, v }: { s: Snapshot; v: Variant }) {
   );
 }
 
+/** " · repaired in 12:30" for a destroyed depot, when the time is known. */
+const repair = (state: SiteState) => (state.repairIn !== null && state.repairIn > 0 ? ` · repaired in ${clock(state.repairIn)}` : "");
+
 /** Everything about one site. Shown when a site is clicked. */
 function SiteDetail({ index, v }: { index: number; v: Variant }) {
   const site = v.sites[index];
@@ -198,7 +201,7 @@ function SiteDetail({ index, v }: { index: number; v: Variant }) {
       {live && state && state.total > 0 && (
         <div class={`status ${state.destroyed || state.disarmed ? "dead" : state.alive < state.total ? "hit" : "ok"}`}>
           {state.destroyed
-            ? site.cat === "ship" ? "Sunk" : "Destroyed"
+            ? site.cat === "ship" ? "Sunk" : `Destroyed${repair(state)}`
             : state.disarmed
               ? "All weapons destroyed · no longer a threat"
               : state.alive < state.total ? `${state.total - state.alive} of ${state.total} destroyed` : state.visible > 0 ? "Intact · on the map now" : "No losses seen"}
@@ -249,14 +252,25 @@ function SiteDetail({ index, v }: { index: number; v: Variant }) {
         {[...new Set((site.bld ?? []).filter((b) => (b.e >> eraIndex.value) & 1).map((b) => b.u))].map((id) => {
           const spec = c.buildings?.[id];
           const count = (site.bld ?? []).filter((b) => b.u === id && (b.e >> eraIndex.value) & 1).length;
-          const dead = live && !!state?.destroyed;
+          const indexes = (site.bld ?? []).map((b, i) => (b.u === id && (b.e >> eraIndex.value) & 1 ? i : -1)).filter((i) => i >= 0);
+          const known = indexes.map((i) => state?.buildings.get(i));
+          const dead = live && (known.some((k) => k?.[0] === "destroyed") || (!!state?.destroyed && known.every((k) => !k)));
+          const eta = known.find((k) => k?.[0] === "destroyed")?.[3] ?? null;
           return (
             <div class={`vehicle ${dead ? "dead" : ""}`} key={id}>
               <BuildingPicture img={spec?.img} dead={dead} />
               <div class="v-main">
                 <b>{spec?.n ?? id.replace(/^nt_/, "").replace(/_/g, " ")}{count > 1 ? ` × ${count}` : ""}</b>
                 <span>Building{spec?.hp ? ` · ${spec.hp.toLocaleString("en")} HP` : ""}</span>
+                {live && (
+                  <span class={dead ? "lost" : known.some((k) => k?.[2]) ? "seen" : ""}>
+                    {dead ? `Destroyed${eta !== null && eta > 0 ? ` · repaired in ${clock(eta)}` : ""}` : known.some((k) => k?.[2]) ? "Standing · on the map now" : "Not seen yet"}
+                  </span>
+                )}
               </div>
+              {live && (
+                <button class="mini" onClick={() => indexes.forEach((i) => mark(BUILDING_SLOT + i, !dead))}>{dead ? "Mark standing" : "Mark destroyed"}</button>
+              )}
             </div>
           );
         })}
@@ -398,7 +412,8 @@ function BuildingHoverCard({ siteIndex, index, at, v }: { siteIndex: number; ind
   const spec = core.value?.buildings?.[building.u];
   const state = siteStates.value.get(siteIndex);
   const enemy = (state?.owner ?? site.team) === enemyTeam.value;
-  const dead = isLive.value && !!state?.destroyed;
+  const known = isLive.value ? state?.buildings.get(index) : undefined;
+  const dead = known ? known[0] === "destroyed" : isLive.value && !!state?.destroyed;
   const name = spec?.n ?? building.u.replace(/^nt_/, "").replace(/_/g, " ");
   return (
     <div class="hover unit-hover material" style={placeCard(at, 300, 170)}>
@@ -415,7 +430,8 @@ function BuildingHoverCard({ siteIndex, index, at, v }: { siteIndex: number; ind
         {spec?.hp && (<><dt>Strength</dt><dd>{spec.hp.toLocaleString("en")} HP</dd></>)}
         <dt>Side</dt><dd>{enemy ? "Enemy" : "Friendly"}</dd>
       </dl>
-      {dead && <span class="unit-status dead">Destroyed</span>}
+      {dead && <span class="unit-status dead">{known?.[1] === "likely" ? "Probably destroyed" : "Destroyed"}{known?.[3] != null && known[3] > 0 ? ` · repaired in ${clock(known[3])}` : ""}</span>}
+      {!dead && known?.[2] && <span class="unit-status seen">Standing · on the map now</span>}
     </div>
   );
 }
@@ -533,7 +549,7 @@ export function HoverCard() {
         {live && state && state.total > 0 && (
           <em class={state.destroyed || state.disarmed ? "dead" : state.alive < state.total ? "hit" : ""}>
             {reach > 0 ? " · " : ""}
-            {state.destroyed ? (site.cat === "ship" ? "Sunk" : "Destroyed") : state.disarmed ? "Weapons destroyed" : state.alive < state.total ? `${state.total - state.alive} of ${state.total} destroyed` : "Intact"}
+            {state.destroyed ? `${site.cat === "ship" ? "Sunk" : "Destroyed"}${repair(state)}` : state.disarmed ? "Weapons destroyed" : state.alive < state.total ? `${state.total - state.alive} of ${state.total} destroyed` : "Intact"}
           </em>
         )}
       </span>

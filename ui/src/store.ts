@@ -11,6 +11,8 @@ export const level = signal<Level | null>(null);
 export const loadError = signal<string | null>(null);
 /** One-line message from the app itself (for example "new map data ready"). */
 export const notice = signal<string | null>(null);
+/** The message above is about something a restart applies: offer it as a button. */
+export const noticeRestart = signal(false);
 export const UNKNOWN_MAP = "_live";
 
 /** Groups of site categories the map can be filtered by. */
@@ -50,7 +52,7 @@ interface Prefs {
 const defaults: Prefs = {
   level: "", variant: "standard", era: "", team: 1, tab: "strike",
   // Names and convoy roads show on hover; the two layers keep them on all the time.
-  layers: { cover: false, rings: true, radar: false, routes: false, grid: true, labels: false, aircraft: true },
+  layers: { cover: false, rings: true, radar: false, routes: false, grid: true, labels: false, aircraft: true, tracks: true },
   show: [], enemyOnly: false,
   sound: true, rail: true, iconStyle: "nato", follow: false, coverLive: true, coverAlt: 500, coverAgl: false, mapLight: 0.5, v: 2,
 };
@@ -181,6 +183,10 @@ export interface SiteState {
   /** Air defence with all its weapons destroyed (radars may be left). */
   disarmed: boolean;
   units: Map<number, [Status, Proof, boolean, number | null]>;
+  /** The depot's buildings by index: what is known about each. */
+  buildings: Map<number, [Status, Proof, boolean, number | null]>;
+  /** A depot whose main building is destroyed; seconds until it is repaired, if known. */
+  repairIn: number | null;
   /** Who holds the site now, and whether that changed during the battle. */
   owner: number; captured: boolean; captureProof: Proof | null;
   /** Where it is now: a ship's live or estimated position, else the site's own. */
@@ -188,6 +194,8 @@ export interface SiteState {
   ship: ShipView | null;
 }
 
+/** Buildings share the unit list; their slots start here (see the engine's world.rs). */
+export const BUILDING_SLOT = 1000;
 const ARMED_CATS = new Set(["long_sam", "short_sam", "sam_cover", "spaa_cover", "ship"]);
 
 /** Per-site roll-up of unit states for the current battle. */
@@ -198,7 +206,7 @@ export const siteStates = computed<Map<number, SiteState>>(() => {
   const bit = eraIndex.value;
   v.sites.forEach((site, si) => {
     const total = site.units.filter((u) => (u.e >> bit) & 1).length;
-    out.set(si, { alive: total, total, destroyed: false, disarmed: false, visible: 0, units: new Map(), owner: site.team, captured: false, captureProof: null, p: site.p, ship: null });
+    out.set(si, { alive: total, total, destroyed: false, disarmed: false, visible: 0, units: new Map(), buildings: new Map(), repairIn: null, owner: site.team, captured: false, captureProof: null, p: site.p, ship: null });
   });
   const s = snapshot.value;
   const units = core.value?.units ?? {};
@@ -206,6 +214,10 @@ export const siteStates = computed<Map<number, SiteState>>(() => {
     for (const [si, slot, status, proof, visible, eta] of s.units) {
       const state = out.get(si);
       if (!state) continue;
+      if (slot >= BUILDING_SLOT) {
+        state.buildings.set(slot - BUILDING_SLOT, [status, proof, visible, eta]);
+        continue;
+      }
       state.units.set(slot, [status, proof, visible, eta]);
       if (status === "destroyed") state.alive -= 1;
       if (visible) state.visible += 1;
@@ -224,8 +236,11 @@ export const siteStates = computed<Map<number, SiteState>>(() => {
       state.p = ship.p;
     }
     out.forEach((state, si) => {
-      state.destroyed = state.total > 0 && state.alive <= 0;
       const site = v.sites[si];
+      // A depot is its main building: it can stand without guards, or be gone while they live.
+      const main = state.buildings.get((site.bld ?? []).findIndex((b) => (b.e >> bit) & 1));
+      state.destroyed = main ? main[0] === "destroyed" : state.total > 0 && state.alive <= 0;
+      state.repairIn = main?.[0] === "destroyed" ? main[3] : null;
       if (!ARMED_CATS.has(site.cat) || state.destroyed) return;
       // anything that can shoot at an aircraft
       let armed = 0, armedAlive = 0;
@@ -275,7 +290,8 @@ export function start() {
   packJson<Manifest>("manifest.json").then((m) => (manifest.value = m)).catch(() => {});
   subscribe((s) => (snapshot.value = s));
   (window as any).__TAURI__?.event?.listen("data-updated", (event: { payload: string }) => {
-    notice.value = `New map data for game version ${event.payload} is ready. Restart the app to use it.`;
+    notice.value = `New map data for game version ${event.payload} is ready.`;
+    noticeRestart.value = true;
   });
 
   // Load the level file whenever the shown map changes.

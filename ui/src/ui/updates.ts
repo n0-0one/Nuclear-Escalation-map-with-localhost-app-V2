@@ -45,7 +45,7 @@ export async function installUpdate() {
     const result = await shell<string>("app_update_install");
     updateMessage.value = result ?? "";
     // The app closes and the new version starts by itself.
-    appUpdate.value = { ...appUpdate.value!, busy: true, progress: "Installing… restarting" };
+    appUpdate.value = { ...appUpdate.value!, busy: true, progress: "Restarting…" };
   } catch (error) {
     const message = String((error as Error).message ?? error);
     updateMessage.value = message;

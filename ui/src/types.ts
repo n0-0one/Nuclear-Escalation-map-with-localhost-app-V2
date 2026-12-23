@@ -41,7 +41,16 @@ export interface Variant {
 export interface Level {
   id: string; level: string; name: string; bounds: [number, number, number, number]; water: number;
   grid_step?: [number, number]; variants: Variant[]; image?: string; image_url?: string; roads?: string;
+  /** Roads for drawing: `levels/<file>` with a `RoadLines` object. */
+  lines?: string;
   terrain?: { image: string; w: number; h: number; min_m: number; step_m: number; water: number };
+}
+/** The level's roads compared with the game's map picture. */
+export interface RoadLines {
+  /** Roads the picture shows: its own colour and drawn width (metres), as flat x, z lists. */
+  shown: { c: [number, number, number]; w: number; l: number[][] }[];
+  /** Roads that exist in the level but are missing from the picture. */
+  extra: number[][];
 }
 export interface Manifest { game_version: string; generated: string; datamine: { repository: string; commit: string }; pending_game_changes?: string[] }
 

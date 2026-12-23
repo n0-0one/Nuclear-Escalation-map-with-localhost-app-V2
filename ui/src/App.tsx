@@ -1,11 +1,13 @@
 import { signal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
 import { MapView } from "./map/MapView";
-import { level, loadError, notice, prefs, snapshot } from "./store";
+import { level, loadError, notice, noticeRestart, prefs, snapshot } from "./store";
+import { shell } from "./transport";
 import { Bar, openPopover, ThreatChip } from "./ui/Bar";
 import { startUpdateChecks } from "./ui/updates";
 import { FILTERS, pickFilter, selected, setPref } from "./store";
 import { SettingsDialog } from "./ui/Settings";
+import { announceUpdate, Changelog } from "./ui/Changelog";
 import { HoverCard, Sidebar } from "./ui/Sidebar";
 
 const cursor = signal<[number, number] | null>(null);
@@ -54,6 +56,7 @@ function useAlertTone() {
 function useShortcuts() {
   useEffect(() => {
     startUpdateChecks();
+    announceUpdate();
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, select") || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -97,8 +100,15 @@ export function App() {
         )}
       </div>
       {loadError.value && <div class="banner error material">{loadError.value}</div>}
-      {!loadError.value && notice.value && <div class="banner material">{notice.value}</div>}
+      {!loadError.value && notice.value && (
+        <div class="banner material">
+          <span>{notice.value}</span>
+          {noticeRestart.value && <button onClick={() => shell("restart_app")}>Restart now</button>}
+          <button class="plain" onClick={() => ((notice.value = null), (noticeRestart.value = false))}>Later</button>
+        </div>
+      )}
       <SettingsDialog />
+      <Changelog />
     </div>
   );
 }

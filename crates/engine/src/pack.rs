@@ -113,6 +113,12 @@ fn one() -> u32 {
     1
 }
 
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct BuildingSpec {
+    #[serde(default)]
+    pub n: String,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Core {
     pub schema: u32,
@@ -129,6 +135,9 @@ pub struct Core {
     pub rules: Rules,
     #[serde(default)]
     pub template_restore: TemplateRestore,
+    /// Depot buildings by id: name and hit points.
+    #[serde(default)]
+    pub buildings: HashMap<String, BuildingSpec>,
     /// Raw convoy compositions; walked generically because their shape
     /// follows the mission templates.
     #[serde(default)]
@@ -137,6 +146,16 @@ pub struct Core {
 }
 
 impl Core {
+    /// Short display name of a unit or a depot building.
+    pub fn name_of<'a>(&'a self, id: &'a str) -> &'a str {
+        self.units
+            .get(id)
+            .map(UnitSpec::short)
+            .or_else(|| self.buildings.get(id).map(|b| b.n.as_str()))
+            .filter(|n| !n.is_empty())
+            .unwrap_or(id)
+    }
+
     /// Every unit id that appears in a convoy template, with its head count.
     pub fn convoy_unit_ids(&self) -> Vec<String> {
         fn walk(value: &serde_json::Value, out: &mut Vec<String>) {
@@ -197,6 +216,9 @@ pub struct Site {
     pub p: V2,
     #[serde(default)]
     pub units: Vec<Placement>,
+    /// A depot's buildings; the first one is the depot itself.
+    #[serde(default)]
+    pub bld: Vec<Placement>,
     /// Runways as [start x, start z, end x, end z, width].
     #[serde(default)]
     pub rw: Vec<[f64; 5]>,

@@ -24,6 +24,7 @@ import math
 import re
 import shutil
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -264,6 +265,18 @@ def pack_roads(roads: list) -> list:
             flat.extend((round(point[0]), round(point[1]), round(point[2])))
         packed.append({"s": road.get("surface") or "unclassified", "p": flat})
     return packed
+
+
+def pack_lines(roads: list, picture: Path, bounds: list[float]) -> dict:
+    """Roads for drawing: those the map picture shows, and those it leaves out."""
+    import numpy
+    from PIL import Image
+
+    import roadlines
+
+    Image.MAX_IMAGE_PIXELS = None
+    with Image.open(picture) as image:
+        return roadlines.compare(roads, numpy.asarray(image.convert("RGB")), bounds, simplify)
 
 
 def pack_navmesh(mesh: dict) -> dict | None:
@@ -565,6 +578,7 @@ def main() -> int:
     parser.add_argument("--datamine", type=Path, required=True)
     parser.add_argument("--assets", type=Path)
     parser.add_argument("--assets-commit", default="")
+    parser.add_argument("--assets-files", default="", help="JSON map of level artwork files to their git ids, kept in the manifest")
     parser.add_argument("--out", type=Path, default=HERE.parent / "data")
     parser.add_argument("--pending", default="[]", help="JSON list of event files that changed after extraction")
     args = parser.parse_args()
@@ -583,6 +597,13 @@ def main() -> int:
             reference_logic = load(candidate)
             break
     capture_radii = {**config["capture_radius_fallback"], **reference_logic.get("rules", {}).get("capture", {}).get("radii", {})}
+
+    # Encoding four 4096 px pictures is the slow part: do them side by side.
+    with ThreadPoolExecutor() as pool:
+        level_ids = [level.removeprefix("air_") for level in config["level_assets"]]
+        artwork = dict(zip(level_ids, pool.map(
+            lambda item: pack_images(item[0], item[1], args.assets, out / "levels", config),
+            zip(level_ids, config["level_assets"].values()))))
 
     source = extract.Source(dm)
     eras: list[dict] = []
@@ -640,8 +661,9 @@ def main() -> int:
             "grid_step": meta["grid_step"],
             "variants": variants,
         }
-        document.update(pack_images(level_id, assets, args.assets, out / "levels", config))
+        document.update(artwork.get(level_id) or pack_images(level_id, assets, args.assets, out / "levels", config))
         roads_out = out / "levels" / f"{level_id}.roads.json"
+        lines_out = out / "levels" / f"{level_id}.lines.json"
         if args.assets and assets.get("roads") and (args.assets / assets["roads"]).exists():
             roads = {"roads": pack_roads(load(args.assets / assets["roads"]))}
             if assets.get("navmesh") and (args.assets / assets["navmesh"]).exists():
@@ -649,8 +671,12 @@ def main() -> int:
                 if navmesh:
                     roads["navmesh"] = navmesh
             dump(roads_out, roads)
+            if assets.get("image") and (args.assets / assets["image"]).exists():
+                dump(lines_out, pack_lines(load(args.assets / assets["roads"]), args.assets / assets["image"], meta["bounds"]))
         if roads_out.exists():
             document["roads"] = roads_out.name
+        if lines_out.exists():
+            document["lines"] = lines_out.name
         dump(out / "levels" / f"{level_id}.json", document)
         levels_index.append({
             "id": level_id, "level": level, "name": document["name"], "bounds": meta["bounds"],
@@ -717,7 +743,7 @@ def main() -> int:
         for site in variant["sites"]
         for placement in site.get("bld", [])
     }
-    buildings = pack_building_art(extras.building_specs(dm, building_ids), args.assets, out / "units")
+    buildings = pack_building_art(extras.building_specs(dm, building_ids, hud_names), args.assets, out / "units")
     roles: dict[str, str] = {}
     for level in levels_index:
         for variant in load(out / level["file"])["variants"]:
@@ -792,6 +818,8 @@ def main() -> int:
         "terrain_source": {
             "repository": config["terrain_source"]["repository"],
             "commit": args.assets_commit or previous.get("terrain_source", {}).get("commit", ""),
+            # git ids of the level artwork in use, so the updater notices new maps and roads
+            "files": json.loads(args.assets_files) if args.assets_files else previous.get("terrain_source", {}).get("files", {}),
         },
         "pending_game_changes": json.loads(args.pending),
         "files": files,

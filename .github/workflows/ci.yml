@@ -111,13 +111,15 @@ jobs:
           $env:NTL_DEMO = "archipelago"
           $running = Start-Process -FilePath $exe -PassThru
           Start-Sleep -Seconds 8
-          # What the app does on "Update": progress bar only, keep shortcuts and pins, restart the app.
-          Run-Setup @("/P", "/UPDATE", "/R")
+          # What the app does on "Update": no window at all, keep shortcuts and pins, restart the app.
+          Run-Setup @("/S", "/UPDATE", "/R")
           if (-not (Test-Path $exe)) { throw "The update removed the app." }
           if (-not (Test-Path $link)) { throw "The update removed the Start menu shortcut (that unpins the app)." }
           Start-Sleep -Seconds 8
           $again = Get-Process -Name ([IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue
-          if ($again) { Write-Host "The app was restarted after the update." } else { Write-Host "::warning::The app did not restart by itself after the update." }
+          if (-not $again) { throw "The app did not restart by itself after the update." }
+          if ($again.Id -contains $running.Id) { throw "The old app was still running after the update." }
+          Write-Host "The app was restarted after the update."
           $again | Stop-Process -Force -ErrorAction SilentlyContinue
       - name: Collect the downloads
         shell: bash
@@ -137,6 +139,9 @@ jobs:
             out/Nuclear-Thunder-Live-Portable.zip
             out/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Release notes from the changelog
+        shell: bash
+        run: node tools/release-notes.mjs "${{ inputs.release || github.ref_name }}" > out/NOTES.md && cat out/NOTES.md
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
         uses: softprops/action-gh-release@v2
@@ -144,7 +149,7 @@ jobs:
           tag_name: ${{ inputs.release || github.ref_name }}
           target_commitish: ${{ github.sha }}
           name: Nuclear Thunder Live ${{ inputs.release || github.ref_name }}
-          generate_release_notes: true
+          body_path: out/NOTES.md
           files: |
             out/Nuclear-Thunder-Live-Setup.exe
             out/Nuclear-Thunder-Live-Portable.zip

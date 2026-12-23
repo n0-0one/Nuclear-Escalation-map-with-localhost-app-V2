@@ -1,0 +1,109 @@
+[
+  {
+    "version": "2.9.0",
+    "date": "2026-12-23",
+    "title": "New roads, depots as real targets, silent updates",
+    "sections": [
+      { "title": "Locations and Missions", "items": [
+        "Map data updated to game version 2.63.0.35.",
+        "Volcano Valley and Northern Islands: new map pictures and road networks. The game rebuilt roads there in 2.63; the app still showed the old ones and estimated convoys along them.",
+        "Terrain heights updated on Northern Islands and South Eastern City.",
+        "South Eastern City, Archipelago and Volcano Valley: added 89 km of dirt roads that exist in the game but are missing from the game's own map. They are drawn as thin dashed tracks and can be turned off in the overlays menu (All roads).",
+        "New map pictures, roads and terrain now arrive with the daily data update by themselves."
+      ] },
+      { "title": "Recognising destroyed targets", "items": [
+        "Depot buildings (fuel tanks, ammo store, tank garage) are now tracked like any other target: from the kill feed in every game language and from the game's map.",
+        "Joining a running battle: targets destroyed before you joined are now recognised, because a unit that should be on the map and is not must be gone.",
+        "One big explosion writes many lines in the kill feed at once. The app now uses that to work out where it happened.",
+        "The killer's aircraft in the kill feed now tells whose depot was destroyed.",
+        "A destroyed depot shows when it will be repaired. Its air defence comes back at that moment, not on a timer of its own as shown before.",
+        "Strongpoints, depots and airfields captured before you joined show their current owner."
+      ] },
+      { "title": "Interface", "items": [
+        "Single vehicles and buildings appear at about twice the distance as before when zooming in, and their symbols no longer cover each other.",
+        "Aiming points are drawn like the point of interest: in yellow, numbered, with the distance. They are also on the mini map.",
+        "Roads stay sharp when zoomed in, in the exact colour of the game's map.",
+        "Pictures for every vehicle and ship in the event.",
+        "Added this changelog. It opens once after an update and is always in Settings."
+      ] },
+      { "title": "Updates", "items": [
+        "Updating no longer opens an installer window: the app closes and comes back in the new version.",
+        "New map data can be applied with a Restart now button."
+      ] },
+      { "title": "Fixes", "items": [
+        "Fixed the ground area of a depot being drawn as a pill shape.",
+        "Fixed runways being drawn longer than they are after zooming in.",
+        "Fixed depot buildings on the map being mistaken for vehicles, which could lead to the wrong BR bracket (1970 Early and 1970 Mid)."
+      ] }
+    ]
+  },
+  {
+    "version": "2.8.1", "date": "2026-12-17", "title": "Coastal batteries",
+    "sections": [
+      { "title": "Interface", "items": [
+        "The vehicles of a coastal battery are shown side by side instead of on top of each other.",
+        "Added pictures of the Bal, Rubezh and Harpoon coastal launchers."
+      ] }
+    ]
+  },
+  {
+    "version": "2.8.0", "date": "2026-12-17", "title": "Depot buildings and merged sites",
+    "sections": [
+      { "title": "Interface", "items": [
+        "Sites that would overlap merge into one symbol with a count when zoomed out.",
+        "Depot buildings are drawn close up, with picture and hit points.",
+        "Pointing at a column shows the vehicles it is made of.",
+        "Map pictures with much less compression, and a slider for their brightness."
+      ] },
+      { "title": "Fixes", "items": [
+        "Fixed depots being covered by a large red square when zoomed in.",
+        "Fixed overlapping crowd alerts."
+      ] }
+    ]
+  },
+  {
+    "version": "2.7.1", "date": "2026-12-17", "title": "Game version 2.63",
+    "sections": [
+      { "title": "Locations and Missions", "items": ["Unit positions updated to game version 2.63 on all four maps."] },
+      { "title": "Fixes", "items": ["Fixed the daily map data update stopping."] }
+    ]
+  },
+  {
+    "version": "2.7.0", "date": "2026-12-12", "title": "A quieter map",
+    "sections": [
+      { "title": "Interface", "items": [
+        "Names, losses, timers and convoy roads show when you point at something.",
+        "Many enemy vehicles in one place glow amber, with a button that takes you there.",
+        "Removed the measuring ruler."
+      ] }
+    ]
+  },
+  {
+    "version": "2.6.0", "date": "2026-12-05", "title": "One-click updates",
+    "sections": [
+      { "title": "Updates", "items": [
+        "The app looks for new versions while it runs and installs them with one click.",
+        "Updating keeps the taskbar pin and the shortcuts."
+      ] }
+    ]
+  },
+  {
+    "version": "2.5.0", "date": "2026-12-05", "title": "Northern Islands",
+    "sections": [
+      { "title": "Locations and Missions", "items": [
+        "Added the Northern Islands map with its coastal missile batteries.",
+        "Added the new BR brackets of game version 2.62."
+      ] }
+    ]
+  },
+  {
+    "version": "2.4.0", "date": "2026-11-25", "title": "Ships and captured sites",
+    "sections": [
+      { "title": "Interface", "items": [
+        "Ships move along their patrol routes, with an estimated position while they are not seen.",
+        "Captured depots, strongpoints and airfields change sides on the map.",
+        "Kills whose exact target is not known yet are marked with a question mark."
+      ] }
+    ]
+  }
+]

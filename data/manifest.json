@@ -1,24 +1,38 @@
 {
  "schema": 1,
- "game_version": "2.63.0.32",
+ "game_version": "2.63.0.35",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "b25b9c9d0532a8ebd95bdc891fac4b81439c524c"
+  "commit": "b1ead0e5b6241149c212975fc41209a221af2b8c"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
-  "commit": "5885434e05f6c02733f9d9dda915f12b88b972f8"
+  "commit": "b6886becbcb1c20625648626359c1fbb602f0989",
+  "files": {
+   "air_kamchatka_map.png": "47c60132eeae179960423084ca7b7b610541f494",
+   "air_northern_islands_map.png": "0fbab328f1592496d9f1151272007ebc2d5d1b9a",
+   "air_south_eastern_city_map.png": "ad11c0b881ab31021e6533e23b74cf51f0bc9822",
+   "generated/kamchatka_heightmap/kamchatka_height_16bit.webp": "64b85681164563b819cfa9a9dfd76dd2232a2e45",
+   "generated/kamchatka_heightmap/kamchatka_height_meta.json": "0a0b3efcb7a871dfe083e8cb460dd304cf8132e2",
+   "generated/northern_islands_heightmap/northern_islands_height_16bit.webp": "bdab9705097bf92481798f01cea4f446c816fec8",
+   "generated/northern_islands_heightmap/northern_islands_height_meta.json": "f41ffd2316b253abf61335c1455a57cce3d6a862",
+   "generated/southeastern_city_heightmap/southeastern_city_height_16bit.webp": "19112ac7df8fde3b995a15a008b2ae6ae0955b10",
+   "generated/southeastern_city_heightmap/southeastern_city_height_meta.json": "56901476c20777f08b820d4195188b613b02e15d",
+   "map_4k.png": "862eee17fb0b0047aeb5b8ff63c5fac6fef45960",
+   "navmesh_city.json": "428db3ffdfbd78c4e76147588c0cbf3fe155b0ce",
+   "road_network.json": "3ac02047cbf3b3376ff0d69ecc8d8433dcb6d8e8",
+   "road_network_city.json": "699bc0ed448cc71e00a76ccded812d4776c18613",
+   "road_network_kamchatka.json": "74544cf1835f0498089d5c612eaf6c8945307dc5",
+   "road_network_northern_islands.json": "7cb3e4205da0ef9420d1832ca6cb7499380ca763",
+   "terrain_height_16bit.webp": "718f36d00137266553b2143da5d95949e768b2b3",
+   "terrain_meta.json": "63c3ac38de6cda024082b635b909c4124eaa32b8"
+  }
  },
- "pending_game_changes": [
-  "aces.vromfs.bin_u/templates/nuclear_escalation/airfields.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/common.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/factory_tank.blkx",
-  "game.vromfs.bin_u/game/es/nuclear_escalation.das"
- ],
+ "pending_game_changes": [],
  "files": {
   "core.json": {
-   "sha256": "e74feeea36f9c4c7b97f16e3ad604a8d524449b36ba1234b5f09017f7701acf3",
-   "bytes": 261909
+   "sha256": "40243e5988de7be02d2117f10d830cbf1849cec5700a622ef15485b10e4c25be",
+   "bytes": 265172
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -33,12 +47,16 @@
    "bytes": 2804658
   },
   "levels/archipelago.json": {
-   "sha256": "8eb7a853915409a5b983d66fe3988b9406a7d5438ed988984a0c9e9271e6fc05",
-   "bytes": 298176
+   "sha256": "0217f39cc8f9824ced4fde24c71591cb450fa8cb7cb9dcb1ffc881b2eb330461",
+   "bytes": 298209
+  },
+  "levels/archipelago.lines.json": {
+   "sha256": "9e635ce4e5bc4235e7f6ffb662aa8f163c9f6b5379d38a4b61aece320c70e688",
+   "bytes": 246917
   },
   "levels/archipelago.roads.json": {
-   "sha256": "a0ffd99b508e70a991ab28425245a87fd84229b6bd401862c5f44d6e9546c1fa",
-   "bytes": 354112
+   "sha256": "f38ddb137da7dcdd839adfcd4561f5a523d0df1ebe81d79ba1087badc3bd5f75",
+   "bytes": 368909
   },
   "levels/archipelago.webp": {
    "sha256": "1301f39a19926936136b7103d10d266eaef469f86510d4b4180bb636ee5092e2",
@@ -53,52 +71,64 @@
    "bytes": 3237768
   },
   "levels/kamchatka.json": {
-   "sha256": "c2525518aebaaafd45f3c7e1f7ad8ad1c88f66691930edb27b819ad2e4ba8b6f",
-   "bytes": 273199
+   "sha256": "d7b8f430b616673e9a3c4bb4fae1479e909b3c7a032e9b6eeeea65b81583b111",
+   "bytes": 273230
+  },
+  "levels/kamchatka.lines.json": {
+   "sha256": "8474ce85b0af6d2c5feb7c30b52c04115f521a435f9ead2297f2f3143b49cf00",
+   "bytes": 149898
   },
   "levels/kamchatka.roads.json": {
-   "sha256": "b5bf542eb676fa3653b1e6d1361c23967eb84322eecb4dd79a3e2ddef8133c31",
-   "bytes": 264097
+   "sha256": "bf716242ecc1072a5e878911ec3b50efaa4c573517b0e8213977244ecc3c8b04",
+   "bytes": 237580
   },
   "levels/kamchatka.webp": {
-   "sha256": "993954006bbc3fc68aab203a2300598e5cee63f637226a7071680dc1f28d3bc0",
-   "bytes": 3510602
+   "sha256": "53f832607a424c4d2ce6d2cb15133ded3a315e1c6862bb83649bf1b8693c3223",
+   "bytes": 3503888
   },
   "levels/northern_islands.height.json": {
    "sha256": "9a0411d500403ef16e43d29c38d058c91181cbedfe6a8d19bf16e1c19cd083d4",
    "bytes": 60
   },
   "levels/northern_islands.height.webp": {
-   "sha256": "3f447fddf0fec083949f1dbe1062d515996ee030b5e350ac0bf2ef0a7a7c3001",
-   "bytes": 4037610
+   "sha256": "a44ad9e8feb438f4060b793886bf7c9bcbd80bd168bd050aba3bee109cfcbba8",
+   "bytes": 4036834
   },
   "levels/northern_islands.json": {
-   "sha256": "547d68aa238c2e955b57a73fddb09742b799ac4d32653f9a75af21524cfa1ee8",
-   "bytes": 328739
+   "sha256": "635999abeb643d68cda0de6cfb1f16d4c22d304bba11a037553a4b48f5326ba2",
+   "bytes": 328777
+  },
+  "levels/northern_islands.lines.json": {
+   "sha256": "85aae7a34b58e4aee58466df5b5eac19d2dbcf8563efdbc157845d0bb24e6aa0",
+   "bytes": 169942
   },
   "levels/northern_islands.roads.json": {
-   "sha256": "0bcdd0de3fd6f00d302cc24f53a29efbdc13e12c82bc3505de93813125c25916",
-   "bytes": 206464
+   "sha256": "5f5f1ebfcd1be87b6b541164438860a8e3aac9e2c19e9e2ed4dba6ee54793a59",
+   "bytes": 293190
   },
   "levels/northern_islands.webp": {
-   "sha256": "5c3c19b03e5a1456d5dd59c915a02a1cb351209083ce9de103c00a29a37e0ae5",
-   "bytes": 1285652
+   "sha256": "c5e45a12bc017f39de13d9b4b8500362e4f9c80c11f7da675ffe3a981d6e9f2c",
+   "bytes": 1281436
   },
   "levels/south_eastern_city.height.json": {
    "sha256": "70751f5da5dfd62c57c30f0a6179d5dc6bdb07509d74d427ed2b4a08a93d3efa",
    "bytes": 59
   },
   "levels/south_eastern_city.height.webp": {
-   "sha256": "4906397ea7ed5c8069b45688faec816f716f0e998f7f664d389f58e7899c57a9",
-   "bytes": 1144582
+   "sha256": "dd6d63e8899608aec1b9ce9bb9072df42d64470bfda27bdd9f2a9935ee3d3c99",
+   "bytes": 1144092
   },
   "levels/south_eastern_city.json": {
-   "sha256": "e4fff19d13acffdff78abbb8fc0369d9b387e15cfd59abddb9534af136ceeb43",
-   "bytes": 277433
+   "sha256": "0f74855519452941766979b840c0b35d93a4a719478622e68d4fa53e7a22bf39",
+   "bytes": 277473
+  },
+  "levels/south_eastern_city.lines.json": {
+   "sha256": "51e40e1d929b13f2bbd365ec2c17af8a5b1892c10838bd6951894b13a7309eca",
+   "bytes": 82115
   },
   "levels/south_eastern_city.roads.json": {
-   "sha256": "1fec90b7bd08ae2831dee7674e467242bf02962a56a6f0695b17edba1f0dab90",
-   "bytes": 157249
+   "sha256": "a2884e582c37bd32e7ae5c85246a10569717411fb190d3a1ba69de8a193cea69",
+   "bytes": 162974
   },
   "levels/south_eastern_city.webp": {
    "sha256": "cedea654753065745b81bc0929817b46471501349d303f799d2d400d29411831",
@@ -803,5 +833,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-22T12:04:57Z"
+ "generated": "2026-12-23T11:55:03Z"
 }

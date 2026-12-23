@@ -128,6 +128,7 @@ const OVERLAYS: [string, string, string][] = [
   ["cover", "Terrain cover", "Where air defence can actually see you"],
   ["radar", "Radar reach", "Detection range of enemy radars"],
   ["routes", "Convoy routes", "Always show the road ahead of each column, not only on hover"],
+  ["tracks", "All roads", "Also dirt roads that exist in the game but not on its map"],
   ["aircraft", "Aircraft", "Other aircraft on the game's map"],
   ["labels", "Names", "Always show site names, not only on hover"],
   ["grid", "Grid", "Grid squares, as in the game"],

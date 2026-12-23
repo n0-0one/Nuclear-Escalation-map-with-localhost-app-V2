@@ -418,8 +418,12 @@ def convoy_compositions(dm: Datamine) -> dict | None:
     return {"resource": resource, "armored": armored}
 
 
-def building_specs(dm: Datamine, ids: set[str]) -> dict[str, dict]:
-    """Depot buildings (fuel tanks, ammo stores, the tank factory): name, hit points, model."""
+def building_specs(dm: Datamine, ids: set[str], hud: dict[str, list[str]] | None = None) -> dict[str, dict]:
+    """Depot buildings (fuel tanks, ammo stores, the tank factory): name, hit points, model.
+
+    The kill feed names buildings like any unit, so their names in every
+    language are added to ``hud`` as well.
+    """
     found: dict[str, dict] = {}
     for building in sorted(ids):
         path = f"aces.vromfs.bin_u/gamedata/units/structures/{building}.blkx"
@@ -430,6 +434,9 @@ def building_specs(dm: Datamine, ids: set[str]) -> dict[str, dict]:
         found[building] = {"model": str(data.get("model") or building).lower(), "loc": data.get("locName"), "hp": hp}
     wanted = {spec["loc"] for spec in found.values() if spec["loc"]}
     english: dict[str, str] = {}
+    by_loc: dict[str, list[str]] = {}
+    for building, spec in found.items():
+        by_loc.setdefault(spec["loc"], []).append(building)
     for name in ("units.csv", "ui.csv", "menu.csv"):
         path = f"lang.vromfs.bin_u/lang/{name}"
         if not wanted - english.keys() or not dm.exists(path):
@@ -438,6 +445,11 @@ def building_specs(dm: Datamine, ids: set[str]) -> dict[str, dict]:
         column = header.index("English") if "English" in header else 1
         for row in rows:
             if row and row[0] in wanted and len(row) > column:
+                if row[0] not in english and hud is not None:
+                    for index, language in enumerate(header):
+                        text = row[index].strip().lower() if index and index < len(row) and language and language not in LANG_SKIP else ""
+                        if len(text) >= 2:
+                            hud[text] = sorted({*hud.get(text, []), *by_loc[row[0]]})
                 english.setdefault(row[0], row[column])
     for building, spec in found.items():
         spec["n"] = english.get(spec.pop("loc") or "", building.replace("_", " "))
