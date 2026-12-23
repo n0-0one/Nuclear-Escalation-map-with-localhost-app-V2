@@ -5,7 +5,7 @@
     "title": "New roads, depots as real targets, silent updates",
     "sections": [
       { "title": "Locations and Missions", "items": [
-        "Map data updated to game version 2.63.0.35.",
+        "Map data updated to game version 2.63.0.37.",
         "Volcano Valley and Northern Islands: new map pictures and road networks. The game rebuilt roads there in 2.63; the app still showed the old ones and estimated convoys along them.",
         "Terrain heights updated on Northern Islands and South Eastern City.",
         "South Eastern City, Archipelago and Volcano Valley: added 89 km of dirt roads that exist in the game but are missing from the game's own map. They are drawn as thin dashed tracks and can be turned off in the overlays menu (All roads).",
