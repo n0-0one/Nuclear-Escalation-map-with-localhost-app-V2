@@ -1,23 +1,18 @@
 {
  "schema": 1,
- "game_version": "2.63.0.32",
+ "game_version": "2.63.0.35",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "b25b9c9d0532a8ebd95bdc891fac4b81439c524c"
+  "commit": "b1ead0e5b6241149c212975fc41209a221af2b8c"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
-  "commit": "5885434e05f6c02733f9d9dda915f12b88b972f8"
+  "commit": "b6886becbcb1c20625648626359c1fbb602f0989"
  },
- "pending_game_changes": [
-  "aces.vromfs.bin_u/templates/nuclear_escalation/airfields.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/common.blkx",
-  "aces.vromfs.bin_u/templates/nuclear_escalation/factory_tank.blkx",
-  "game.vromfs.bin_u/game/es/nuclear_escalation.das"
- ],
+ "pending_game_changes": [],
  "files": {
   "core.json": {
-   "sha256": "e74feeea36f9c4c7b97f16e3ad604a8d524449b36ba1234b5f09017f7701acf3",
+   "sha256": "352a44644b7c9f4ce278c773014db165f6369174b39e156585821771967efaa5",
    "bytes": 261909
   },
   "icons.json": {
@@ -803,5 +798,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-22T12:04:57Z"
+ "generated": "2026-12-23T11:49:12Z"
 }
