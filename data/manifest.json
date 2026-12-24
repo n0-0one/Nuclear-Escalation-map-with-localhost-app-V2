@@ -1,9 +1,9 @@
 {
  "schema": 1,
- "game_version": "2.63.0.37",
+ "game_version": "2.63.0.42",
  "datamine": {
   "repository": "gszabi99/War-Thunder-Datamine",
-  "commit": "30d728ae0f9f238b667a9e1e19689ceb3df8f65f"
+  "commit": "4d8a174563c619fbcafce594eb790217c827bae2"
  },
  "terrain_source": {
   "repository": "majorlier/nuclear-thunder-interactive-map",
@@ -31,8 +31,8 @@
  "pending_game_changes": [],
  "files": {
   "core.json": {
-   "sha256": "64f7e14703f96ec492ad865d936f9130b69d1205f934acdc6998c1ac6b2b7183",
-   "bytes": 266152
+   "sha256": "2b7053d1dbaa6d278e437d1e7e5c73849baa7741828b627989bea2de623cd82d",
+   "bytes": 266570
   },
   "icons.json": {
    "sha256": "ff3279c105714efc182c469d642c21b47ea90f2060ed1d8730aa3e66ebde2871",
@@ -873,5 +873,5 @@
    "sha": "f65499df14c7435f2de482a024d796fcabea6d14"
   }
  ],
- "generated": "2026-12-23T16:26:26Z"
+ "generated": "2026-12-24T11:56:40Z"
 }
